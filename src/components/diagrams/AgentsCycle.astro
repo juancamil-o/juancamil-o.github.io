@@ -1,0 +1,50 @@
+---
+const W = 132;
+const G = 10;
+const H = 70;
+const Y = 30;
+const X = (i: number) => i * (W + G);
+const stages = [
+  { name: 'Rules', cap: 'one ID per rule' },
+  { name: 'Agency replies', cap: 'an agent checks', agent: true },
+  { name: 'Addresses', cap: 'on the receipts' },
+  { name: 'Selection code', cap: 'an agent reviews', agent: true },
+  { name: 'Mirror check', cap: 'a separate rerun' },
+  { name: 'Publish', cap: 'cleaned-up code' },
+  { name: 'Final report', cap: 'how it was done' },
+];
+const PY = 150;
+const agentsAt = stages.flatMap((s, i) => (s.agent ? [i] : []));
+const px = X(agentsAt[0]);
+const pw = X(agentsAt[agentsAt.length - 1]) + W - px;
+---
+<svg class="diagram" viewBox="-12 0 1000 252" role="img" aria-label="A scholarship assignment goes through seven stages: rules, agency replies, addresses, selection code, a mirror check, publishing the code and the final report. Two stages have an agent: the agency replies and the selection code. A person signs off on what each agent finds.">
+  <defs>
+    <marker id="ac-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-gate" />
+    </marker>
+  </defs>
+
+  {stages.map((s, i) => (
+    <g>
+      <rect x={X(i)} y={Y} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': s.agent }]} />
+      <text x={X(i) + 10} y={Y + 22} class="d-code">{String(i + 1).padStart(2, '0')}</text>
+      <text x={X(i) + 10} y={Y + 42} class="d-label">{s.name}</text>
+      <text x={X(i) + 10} y={Y + 58} class="d-cap">{s.cap}</text>
+    </g>
+  ))}
+  {stages.slice(0, -1).map((_, i) => (
+    <path d={`M${X(i) + W} ${Y + H / 2} H${X(i + 1) - 2}`} class="d-line" marker-end="url(#ac-arrow)" />
+  ))}
+
+  {agentsAt.map((i) => (
+    <path d={`M${X(i) + W / 2} ${Y + H} V${PY - 2}`} class="d-line" marker-end="url(#ac-arrow)" />
+  ))}
+  <rect x={px} y={PY} width={pw} height="52" rx="8" class="d-box d-accentbox" />
+  <circle class="d-person" cx={px + 26} cy={PY + 20} r="7" />
+  <path class="d-person" d={`M${px + 14} ${PY + 40} C ${px + 14} ${PY + 28}, ${px + 38} ${PY + 28}, ${px + 38} ${PY + 40} Z`} />
+  <text x={px + 52} y={PY + 22} class="d-label">A person signs off</text>
+  <text x={px + 52} y={PY + 38} class="d-cap">on what each agent finds</text>
+
+  <text x="0" y="240" class="d-cap">Scripts count, the model explains, a person closes every alert.</text>
+</svg>

@@ -1,0 +1,83 @@
+---
+const main = 'M160 196 H796';
+const flag = 'M160 196 H566 V298';
+const rows = (x: number, y: number, widths: number[]) => widths.map((w, i) => ({ x, y: y + i * 14, w }));
+const bronze = rows(224, 160, [92, 58, 104, 40, 80]);
+const silver = rows(404, 160, [104, 104, 104, 104, 104]);
+const sources = ['contracts', 'modifications', 'additions', 'suspensions', 'purchase plan'];
+const versions = ['v1 signed', 'v2 +45 days', 'v3 +20% value'];
+---
+<svg class="diagram" viewBox="0 0 960 400" role="img" aria-labelledby="secop-t secop-d">
+  <title id="secop-t">SECOP II lakehouse</title>
+  <desc id="secop-d">Five open SECOP II datasets load every day into bronze, silver and gold layers. Checks flag problems, like an empty sector, without dropping the record. Gold keeps every version of each contract and feeds the dashboards. The open-source version runs on AWS; the version at Agencia Atenea runs on Spark, Delta Lake and Dagster on OCI.</desc>
+
+  <rect class="d-band" x="210" y="22" width="536" height="40" rx="6" />
+  <text class="d-label" x="226" y="47">Every day · two days behind, so each record is complete</text>
+  {[275, 455, 566, 681].map((x) => <line class="d-dash" x1={x} y1="62" x2={x} y2="140" />)}
+
+  <path class="d-line" d={main} />
+  <path class="d-line d-warnline" d="M566 196 V292" />
+
+  <g>
+    <rect class="d-box" x="20" y="140" width="140" height="112" rx="6" />
+    {sources.map((s, i) => <text class="d-code" x="34" y={162 + i * 19}>{s}</text>)}
+    <text class="d-cap" x="20" y="276">SECOP II · open data</text>
+  </g>
+
+  <g>
+    <rect class="d-box" x="210" y="140" width="130" height="112" rx="6" />
+    {bronze.map((r) => <rect class="d-row" x={r.x} y={r.y} width={r.w} height="6" rx="3" />)}
+    <text class="d-cap" x="210" y="276">Bronze · as published</text>
+  </g>
+
+  <g>
+    <rect class="d-box" x="390" y="140" width="130" height="112" rx="6" />
+    {silver.map((r) => <rect class="d-row" x={r.x} y={r.y} width={r.w} height="6" rx="3" />)}
+    <text class="d-cap" x="390" y="276">Silver · typed, cleaned</text>
+  </g>
+
+  <g>
+    <rect class="d-gate" x="556" y="130" width="20" height="132" rx="4" />
+    <text class="d-label" x="566" y="118" text-anchor="middle">checks</text>
+  </g>
+
+  <g>
+    <rect class="d-box d-warnbox" x="466" y="298" width="224" height="52" rx="6" />
+    <text class="d-code d-warntext" x="480" y="319">flagged, still loaded</text>
+    <text class="d-code" x="480" y="338">empty sector → SIN_SECTOR</text>
+  </g>
+
+  <g>
+    <rect class="d-box d-accentbox" x="616" y="140" width="130" height="112" rx="6" />
+    <line class="d-line d-thin" x1="632" y1="166" x2="632" y2="222" />
+    {versions.map((v, i) => (
+      <g>
+        <circle class="d-ok" cx="632" cy={166 + i * 28} r="4" />
+        <text class="d-code" x="644" y={170 + i * 28}>{v}</text>
+      </g>
+    ))}
+    <text class="d-cap" x="616" y="276">Gold · every version kept</text>
+  </g>
+
+  <g>
+    <rect class="d-box" x="796" y="140" width="144" height="112" rx="6" />
+    <text class="d-code" x="810" y="168">contracts by</text>
+    <text class="d-code" x="810" y="186">department</text>
+    {[30, 54, 42, 70, 22].map((h, i) => <rect class="d-bar" x={812 + i * 22} y={238 - h * 0.6} width="14" height={h * 0.6} rx="2" />)}
+    <text class="d-cap" x="796" y="276">Dashboards</text>
+  </g>
+
+  <line class="d-rail" x1="20" y1="390" x2="430" y2="390" />
+  <text class="d-label" x="20" y="378">Open source · AWS: S3, Glue, Athena, Step Functions</text>
+  <line class="d-rail" x1="530" y1="390" x2="940" y2="390" />
+  <text class="d-label" x="940" y="378" text-anchor="end">At Atenea · Spark, Delta Lake, Dagster, OCI</text>
+
+  {[0, 1.6, 3.2].map((d) => (
+    <circle class="d-dot" r="5">
+      <animateMotion dur="5s" repeatCount="indefinite" begin={`-${d}s`} path={main} keyPoints="0;1" keyTimes="0;1" calcMode="linear" />
+    </circle>
+  ))}
+  <circle class="d-dot d-dot-warn" r="5">
+    <animateMotion dur="5s" repeatCount="indefinite" begin="-2.4s" path={flag} />
+  </circle>
+</svg>

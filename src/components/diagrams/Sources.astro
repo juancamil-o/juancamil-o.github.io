@@ -1,0 +1,65 @@
+---
+const src = Array.from({ length: 12 }, (_, i) => ({
+  x: 20 + (i % 2) * 54,
+  y: 18 + Math.floor(i / 2) * 36,
+  n: String(i + 1).padStart(2, '0'),
+}));
+const af = { x: 190, y: 96, w: 84, h: 56 };
+const afMid = af.y + af.h / 2;
+const s3 = { x: 322, y: 40, w: 76, h: 48 };
+const sql = { x: 322, y: 160, w: 76, h: 48 };
+const model = { x: 446, y: 78, w: 98, h: 92 };
+const modelMid = model.y + model.h / 2;
+const feeds = src.map(
+  (s) => `M${s.x + 42} ${s.y + 12} C ${af.x - 50} ${s.y + 12}, ${af.x - 50} ${afMid}, ${af.x} ${afMid}`,
+);
+const out = [s3, sql].map(
+  (b) => `M${af.x + af.w} ${afMid} C ${af.x + af.w + 30} ${afMid}, ${b.x - 30} ${b.y + b.h / 2}, ${b.x} ${b.y + b.h / 2}`,
+);
+const into = [s3, sql].map(
+  (b) => `M${b.x + b.w} ${b.y + b.h / 2} C ${b.x + b.w + 28} ${b.y + b.h / 2}, ${model.x - 28} ${modelMid}, ${model.x} ${modelMid}`,
+);
+const bars = [30, 52, 40, 64, 46];
+---
+<svg class="diagram" viewBox="0 0 560 260" role="img" aria-label="Twelve investment data feeds, each on its own Airflow schedule, land in S3 and SQL Server and feed a liquidity model">
+  {feeds.map((d) => <path class="d-line d-thin" d={d} />)}
+  {[...out, ...into].map((d) => <path class="d-line" d={d} />)}
+
+  {src.map((s) => (
+    <g>
+      <rect class="d-box" x={s.x} y={s.y} width="42" height="24" rx="4" />
+      <text class="d-code" x={s.x + 21} y={s.y + 16} text-anchor="middle">{s.n}</text>
+    </g>
+  ))}
+  <text class="d-cap" x="20" y="246">12 feeds</text>
+
+  <rect class="d-box" x={af.x} y={af.y} width={af.w} height={af.h} rx="6" />
+  <text class="d-label" x={af.x + af.w / 2} y={afMid + 4} text-anchor="middle">Airflow</text>
+  <text class="d-cap" x={af.x + af.w / 2} y={af.y + af.h + 20} text-anchor="middle">a schedule per feed</text>
+
+  {[{ b: s3, t: 'S3', c: 'files' }, { b: sql, t: 'SQL', c: 'tables' }].map(({ b, t, c }) => (
+    <g>
+      <rect class="d-box" x={b.x} y={b.y} width={b.w} height={b.h} rx="5" />
+      <text class="d-label" x={b.x + b.w / 2} y={b.y + 21} text-anchor="middle">{t}</text>
+      <text class="d-cap" x={b.x + b.w / 2} y={b.y + 37} text-anchor="middle">{c}</text>
+    </g>
+  ))}
+
+  <rect class="d-box d-accentbox" x={model.x} y={model.y} width={model.w} height={model.h} rx="6" />
+  {bars.map((h, i) => (
+    <rect class="d-bar" x={model.x + 14 + i * 15} y={model.y + model.h - 12 - h} width="9" height={h} rx="1.5" />
+  ))}
+  <rect class="d-row" x={model.x + 10} y={model.y + model.h - 12} width={model.w - 20} height="2" />
+  <text class="d-label" x={model.x + model.w / 2} y={model.y + model.h + 22} text-anchor="middle">liquidity model</text>
+
+  {feeds.filter((_, i) => i % 3 === 0).map((d, i) => (
+    <circle class="d-dot" r="4">
+      <animateMotion dur="3s" repeatCount="indefinite" begin={`-${i * 0.75}s`} path={d} />
+    </circle>
+  ))}
+  {[...out, ...into].map((d, i) => (
+    <circle class="d-dot" r="3.5">
+      <animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${i * 0.6}s`} path={d} />
+    </circle>
+  ))}
+</svg>

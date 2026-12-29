@@ -1,0 +1,54 @@
+---
+const W = 160;
+const H = 62;
+const X = [0, 200, 400, 600, 800];
+const R1 = 40;
+const R2 = 202;
+const top = [
+  { name: 'Master files', cap: '5 Excel files, 6 programs' },
+  { name: 'OCI Object Storage', cap: 'files as they came' },
+  { name: 'Python + PL/SQL', cap: 'loads each file' },
+  { name: 'Oracle ADW', cap: 'one table per program' },
+  { name: 'dbt · staging', cap: 'one spelling per value', accent: true },
+];
+const bottom = [
+  { name: 'Snapshot report', cap: 'vs. control sheets', i: 1 },
+  { name: 'dbt tests', cap: '64, 18 written by hand', i: 2, accent: true },
+  { name: 'Golden record', cap: 'one row per person', i: 3, accent: true },
+  { name: 'dbt · unify', cap: 'stack, count, keep first', i: 4, accent: true },
+];
+---
+<svg class="diagram" viewBox="-12 0 984 330" role="img" aria-label="Five master Excel files, one per program, sit in OCI Object Storage. Python and PL/SQL load each file into its own table in Oracle ADW. dbt normalizes each program's table, stacks them, counts the programs per document number and keeps one row per person: the golden record. 64 dbt tests check it, and a report compares each file with its control sheet. One Airflow DAG runs all of it.">
+  <defs>
+    <marker id="gf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-gate" />
+    </marker>
+  </defs>
+  <rect x={X[2] - 12} y="16" width={X[4] + W + 24 - X[2]} height="282" rx="14" class="d-band" />
+  <text x={X[2]} y="32" class="d-cap">Airflow · one DAG</text>
+
+  {top.map((b, i) => (
+    <g>
+      <rect x={X[i]} y={R1 + 10} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': b.accent }]} />
+      <text x={X[i] + 14} y={R1 + 36} class="d-label">{b.name}</text>
+      <text x={X[i] + 14} y={R1 + 56} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+  {bottom.map((b) => (
+    <g>
+      <rect x={X[b.i]} y={R2} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': b.accent }]} />
+      <text x={X[b.i] + 14} y={R2 + 26} class="d-label">{b.name}</text>
+      <text x={X[b.i] + 14} y={R2 + 46} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+
+  {[0, 1, 2, 3].map((i) => (
+    <path d={`M${X[i] + W} ${R1 + 10 + H / 2} H${X[i + 1] - 2}`} class="d-line" marker-end="url(#gf-arrow)" />
+  ))}
+  <path d={`M${X[4] + W / 2} ${R1 + 10 + H} V${R2 - 2}`} class="d-line" marker-end="url(#gf-arrow)" />
+  {[4, 3, 2].map((i) => (
+    <path d={`M${X[i]} ${R2 + H / 2} H${X[i - 1] + W + 2}`} class="d-line" marker-end="url(#gf-arrow)" />
+  ))}
+
+  <text x={X[0]} y="318" class="d-cap">The master files stay as they came. Who is the same person, and whose values win, is decided in dbt, with tests.</text>
+</svg>

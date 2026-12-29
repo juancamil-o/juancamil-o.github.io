@@ -1,0 +1,32 @@
+---
+const left = [40, 104, 168];
+const right = [40, 104, 168];
+const topicY = 130;
+const inPaths = left.map((y) => `M104 ${y + 18} C 150 ${y + 18}, 150 ${topicY}, 190 ${topicY}`);
+const outPaths = right.map((y) => `M370 ${topicY} C 410 ${topicY}, 410 ${y + 18}, 456 ${y + 18}`);
+---
+<svg class="diagram" viewBox="0 0 560 260" role="img" aria-label="A carrier service puts one quote request per carrier on Kafka, and each carrier's quote comes back on Kafka">
+  {inPaths.map((d) => <path class="d-line d-thin" d={d} />)}
+  {outPaths.map((d) => <path class="d-line d-thin" d={d} />)}
+  {left.map((y, i) => (
+    <g>
+      <rect class="d-box" x="24" y={y} width="80" height="36" rx="5" />
+      <text class="d-code" x="64" y={y + 22} text-anchor="middle">carrier {'ABC'[i]}</text>
+    </g>
+  ))}
+  <rect class="d-box d-accentbox" x="190" y={topicY - 24} width="180" height="48" rx="6" />
+  {Array.from({ length: 9 }, (_, i) => <rect class="d-bar" x={202 + i * 18} y={topicY - 10} width="10" height="20" rx="2" />)}
+  <text class="d-label" x="280" y={topicY + 46} text-anchor="middle">Kafka topic · shipment events</text>
+  {right.map((y) => (
+    <g>
+      <rect class="d-box" x="456" y={y} width="80" height="36" rx="5" />
+      <text class="d-code" x="496" y={y + 22} text-anchor="middle">service</text>
+    </g>
+  ))}
+  {inPaths.map((d, i) => (
+    <circle class="d-dot" r="4"><animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${i * 0.8}s`} path={d} /></circle>
+  ))}
+  {outPaths.map((d, i) => (
+    <circle class="d-dot" r="4"><animateMotion dur="2.4s" repeatCount="indefinite" begin={`-${0.4 + i * 0.8}s`} path={d} /></circle>
+  ))}
+</svg>

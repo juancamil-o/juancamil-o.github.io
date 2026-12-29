@@ -1,0 +1,57 @@
+---
+const progs = Array.from({ length: 6 }, (_, i) => ({ x: 20, y: 16 + i * 36 }));
+const same = [0, 3];
+const hub = { x: 240, y: 122 };
+const paths = progs.map(
+  (p) => `M${p.x + 86} ${p.y + 13} C ${hub.x - 74} ${p.y + 13}, ${hub.x - 74} ${hub.y}, ${hub.x - 16} ${hub.y}`,
+);
+const gr = { x: 326, y: 50, w: 144, h: 144 };
+const rows = [
+  { v: 44, chips: 1 },
+  { v: 36, chips: 2 },
+  { v: 48, chips: 1 },
+  { v: 30, chips: 1 },
+];
+const api = { x: 500, y: 100, w: 46, h: 44 };
+---
+<svg class="diagram" viewBox="0 0 560 260" role="img" aria-label="Six scholarship programs, each with its own spreadsheet, are matched with dbt into one golden record per student, which an API serves">
+  {paths.map((d) => <path class="d-line d-thin" d={d} />)}
+  {progs.map((p, i) => (
+    <g>
+      <rect class="d-box" x={p.x} y={p.y} width="86" height="26" rx="4" />
+      <rect class={same.includes(i) ? 'd-bar' : 'd-row'} x={p.x + 8} y={p.y + 7} width="46" height="5" rx="2.5" />
+      <rect class="d-row" x={p.x + 8} y={p.y + 15} width={[60, 40, 52, 36, 56, 44][i]} height="5" rx="2.5" />
+    </g>
+  ))}
+  <text class="d-cap" x="20" y="246">6 programs</text>
+
+  <circle class="d-hub" cx={hub.x} cy={hub.y} r="16" />
+  <text class="d-label" x={hub.x} y={hub.y + 38} text-anchor="middle">match</text>
+  <text class="d-cap" x={hub.x} y={hub.y + 56} text-anchor="middle">minor's ID → adult ID</text>
+
+  <path class="d-line" d={`M${hub.x + 16} ${hub.y} H${gr.x}`} />
+  <text class="d-code" x={(hub.x + 16 + gr.x) / 2} y={hub.y - 8} text-anchor="middle">dbt</text>
+
+  <rect class="d-box d-accentbox" x={gr.x} y={gr.y} width={gr.w} height={gr.h} rx="6" />
+  <text class="d-label" x={gr.x + 14} y={gr.y + 24}>golden record</text>
+  {rows.map((r, i) => (
+    <g>
+      <rect class={i === 1 ? 'd-bar' : 'd-row'} x={gr.x + 14} y={gr.y + 44 + i * 22} width="34" height="6" rx="3" />
+      <rect class="d-row" x={gr.x + 56} y={gr.y + 44 + i * 22} width={r.v} height="6" rx="3" />
+      {Array.from({ length: r.chips }, (_, k) => (
+        <rect class={i === 1 ? 'd-bar' : 'd-row'} x={gr.x + 112 + k * 11} y={gr.y + 43 + i * 22} width="8" height="8" rx="1.5" />
+      ))}
+    </g>
+  ))}
+  <text class="d-cap" x={gr.x + gr.w / 2} y={gr.y + gr.h + 20} text-anchor="middle">one row per student</text>
+
+  <path class="d-line" d={`M${gr.x + gr.w} ${hub.y} H${api.x}`} />
+  <rect class="d-box" x={api.x} y={api.y} width={api.w} height={api.h} rx="5" />
+  <text class="d-label" x={api.x + api.w / 2} y={api.y + 27} text-anchor="middle">API</text>
+
+  {paths.map((d, i) => (
+    <circle class="d-dot" r="4">
+      <animateMotion dur="3.6s" repeatCount="indefinite" begin={`-${i * 0.6}s`} path={d} />
+    </circle>
+  ))}
+</svg>

@@ -1,0 +1,58 @@
+---
+const W = 160;
+const H = 62;
+const X = [0, 200, 400, 600, 800];
+const R1 = 70;
+const R2 = 232;
+const top = [
+  { name: 'Scheduler', cap: 'EventBridge · 06:00' },
+  { name: 'Step Functions', cap: 'one run a day' },
+  { name: 'Lambda · Python', cap: 'one call per dataset' },
+  { name: 'S3 bronze', cap: 'NDJSON.gz, as it came' },
+  { name: 'S3 silver', cap: 'Parquet, all text' },
+];
+const bottom = [
+  { name: 'SNS', cap: 'email if a step fails', dashed: true },
+  { name: 'Metabase', cap: 'public dashboard' },
+  { name: 'S3 gold', cap: 'history, views, alert', accent: true },
+  { name: 'Athena + Glue', cap: 'SQL on S3', accent: true },
+  { name: 'Lambda · dbt', cap: 'dbt build', accent: true },
+];
+---
+<svg class="diagram" viewBox="-12 0 984 344" role="img" aria-label="Version 2 on AWS: EventBridge Scheduler starts Step Functions every day at 06:00. One Lambda per dataset downloads from the datos.gov.co API and writes bronze and silver to S3. A second Lambda runs dbt build on Athena, which writes the history, views, quality tables and alert to S3 gold. Metabase reads gold. SNS sends an email if a step fails. All of it is in Terraform.">
+  <defs>
+    <marker id="v2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-gate" />
+    </marker>
+  </defs>
+  <text x="480" y="16" text-anchor="middle" class="d-cap">datos.gov.co · Socrata API</text>
+  <path d={`M480 24 V${R1 - 2}`} class="d-line" marker-end="url(#v2-arrow)" />
+  <rect x="-8" y="44" width="976" height="292" rx="14" class="d-band" />
+  <text x="8" y="60" class="d-cap">AWS · all in Terraform</text>
+
+  {top.map((b, i) => (
+    <g>
+      <rect x={X[i]} y={R1} width={W} height={H} rx="8" class="d-box" />
+      <text x={X[i] + 14} y={R1 + 26} class="d-label">{b.name}</text>
+      <text x={X[i] + 14} y={R1 + 46} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+  {bottom.map((b, i) => (
+    <g>
+      <rect x={X[i]} y={R2} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': b.accent }]} stroke-dasharray={b.dashed ? '4 4' : undefined} />
+      <text x={X[i] + 14} y={R2 + 26} class="d-label">{b.name}</text>
+      <text x={X[i] + 14} y={R2 + 46} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+
+  {[0, 1, 2, 3].map((i) => (
+    <path d={`M${X[i] + W} ${R1 + H / 2} H${X[i + 1] - 2}`} class="d-line" marker-end="url(#v2-arrow)" />
+  ))}
+  <path d={`M${X[4] + W / 2} ${R1 + H} V${R2 - 2}`} class="d-line" marker-end="url(#v2-arrow)" />
+  {[4, 3, 2].map((i) => (
+    <path d={`M${X[i]} ${R2 + H / 2} H${X[i - 1] + W + 2}`} class="d-line" marker-end="url(#v2-arrow)" />
+  ))}
+  <path d={`M${X[1] + 30} ${R1 + H} V${R1 + H + 40} H${X[0] + 80} V${R2 - 2}`} class="d-line d-thin" stroke-dasharray="3 5" marker-end="url(#v2-arrow)" />
+
+  <text x="400" y="322" class="d-cap">Python only moves data. Every rule (types, cleaning, history, checks) is SQL in dbt.</text>
+</svg>

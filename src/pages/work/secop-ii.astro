@@ -1,0 +1,220 @@
+---
+import CaseLayout from '../../layouts/CaseLayout.astro';
+import CaseSection from '../../components/CaseSection.astro';
+import SecopV2 from '../../components/diagrams/SecopV2.astro';
+import { featured, profile } from '../../data/site';
+
+const repo = 'https://github.com/juancamil-o/secop-ii-lakehouse';
+const sections = [
+  { id: 'problem', label: 'The problem' },
+  { id: 'how', label: 'How it works' },
+  { id: 'example', label: 'A real contract' },
+  { id: 'decisions', label: 'Three decisions' },
+  { id: 'quality', label: 'Data quality' },
+  { id: 'result', label: 'Before and after' },
+  { id: 'atenea', label: 'At Agencia Atenea' },
+  { id: 'github', label: 'On GitHub' },
+];
+const versions = [
+  ['1', '2026-06-30 13:50', '16,842,940', '2026-07-31', 'modification'],
+  ['2', '2026-07-30 17:21', '19,405,085', '2026-08-31', 'modification'],
+  ['3', '2026-08-30 11:33', '21,992,704', '2026-09-30', 'modification'],
+  ['4', '2026-09-30 18:35', '27,127,188', '2026-11-30', 'modification'],
+  ['5', '2026-11-30 19:12', '29,095,407', '2026-12-23', 'modification'],
+  ['6', '2026-12-23 23:46', '30,293,453', '2027-01-07', 'daily snapshot'],
+];
+const demo = featured.video!.demo!;
+---
+<CaseLayout
+  title={`SECOP II case study · ${profile.name}`}
+  description="A history of every change to Colombia's public contracts, built from open data with Python and dbt."
+  eyebrow="SECOP II · open data · personal project"
+  heading="Every change to Colombia's public contracts, version by version"
+  summary="SECOP II shows each public contract only as it is today: when a contract gets more time or more money, the old values are overwritten. This pipeline joins five public datasets and rebuilds each contract's history: every version and every change, with its type and its values before and after."
+  facts={[
+    { label: 'Role', value: 'Personal project: design, code and infrastructure' },
+    { label: 'Where', value: "Colombia's public procurement data, open to anyone; the same idea now runs at Agencia Atenea" },
+    { label: 'Stack', value: 'Python · dbt · DuckDB · Snowflake · AWS Lambda, Step Functions, S3, Glue, Athena · Terraform · Metabase' },
+    { label: 'Result', value: '63,548 changes across 17,475 contracts in a 132-second run, each with its type and values' },
+  ]}
+  links={[
+    { label: 'Code', url: repo },
+    {
+      label: 'Article on version 1',
+      url: 'https://medium.com/@juancamilo110599/building-a-serverless-data-lakehouse-on-aws-with-open-government-data-3872355883e9',
+    },
+  ]}
+  demo={demo}
+  sections={sections}
+  next={{ label: 'Multi-agent checks for scholarships', url: '/work/multi-agent-checks/' }}
+>
+  <CaseSection id="problem" n={1} title="The problem">
+    <p>
+      Colombia publishes its public procurement on SECOP II, as open data on datos.gov.co. The main dataset, Contratos Electrónicos,
+      has one row per contract with its current value, end date, status and contractor. When a contract gets an extension or more
+      money, that row changes and the old values are gone.
+    </p>
+    <p>The history exists, but in pieces. Three other datasets hold part of it, and none is enough alone:</p>
+    <ul>
+      <li><strong>Change requests</strong> (Adiciones) arrive the day they are filed, with a type and a description, but without values.</li>
+      <li><strong>Approved modifications</strong> (Modificaciones) have the values after each change, but arrive one to two months late.</li>
+      <li><strong>Suspensions</strong> (Suspensiones) have the stops and restarts.</li>
+    </ul>
+    <p>A fifth dataset, the procurement processes (Procesos), gives each contract its starting price.</p>
+    <div class="callout">
+      <p>
+        <strong>Before:</strong> version 1 loaded the contracts dataset every day and fed a public dashboard with four views: spend by
+        department, contracts by sector, contracting modality and top entities. It showed the present well, but it could not say how a
+        contract got there.
+      </p>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="how" n={2} title="How it works">
+    <p>
+      Everything is defined in Terraform for serverless AWS. An EventBridge schedule at 06:00 Bogotá time starts a Step Functions
+      workflow, which calls one Lambda per dataset, in parallel, to download the last three days from the API. Each call applies the privacy rules and writes the pages to S3 twice:
+      as they came (bronze) and as Parquet (silver). A second Lambda then runs <code>dbt build</code> on Athena, which rebuilds the
+      history, the dashboard views, the quality tables and the alert in gold. Metabase reads gold.
+    </p>
+    <div class="figure"><SecopV2 /></div>
+    <p class="figure-cap mono muted">The same SQL runs on DuckDB, on a laptop and in CI, and on Snowflake. CI also compiles it for Athena.</p>
+
+    <h3>Building the history, in four steps</h3>
+    <ol class="steps">
+      <li><span><strong>States.</strong> The daily snapshots and the approved modifications go on one timeline per contract. A new version starts only when the value, end date, status or contractor changes.</span></li>
+      <li><span><strong>Events.</strong> Change requests, modifications and suspensions become events. Each one gets flags from its source type and from words in its description, such as PRÓRROGA, ADICIÓN or CESIÓN.</span></li>
+      <li><span><strong>Linking.</strong> Each event is linked to the version it explains: by id when it has one, since a modification shares its request's id; otherwise by time, to the first new snapshot from 15 minutes before to 7 days after the event.</span></li>
+      <li><span><strong>Values first.</strong> When an event comes with values, they decide the type: more money is an addition, less is a reduction, a later end date is an extension. The words decide only when there are no values.</span></li>
+    </ol>
+    <p>
+      The result is two tables: <code>contrato_versiones</code>, one row per version with the dates it was valid, and
+      <code>historial_cambios</code>, one row per change with its type, the values before and after, and the rule that gave the type.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="example" n={3} title="A real contract">
+    <p>
+      A service contract of a public hospital network in Bogotá, <code>CO1.PCCNTR.8861746</code>. The contractor is a person, so the
+      data shows <code>PERSONA NATURAL</code> and no name or document.
+    </p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Version</th><th>Valid from (Colombia time)</th><th class="num">Value (COP)</th><th>End date</th><th>Taken from</th></tr>
+        </thead>
+        <tbody>
+          {versions.map((v) => (
+            <tr class:list={{ hl: v[4] === 'daily snapshot' }}>
+              <td class="mono-cell">v{v[0]}</td>
+              <td class="mono-cell">{v[1]}</td>
+              <td class="mono-cell num">{v[2]}</td>
+              <td class="mono-cell">{v[3]}</td>
+              <td>{v[4]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Every change is <code>adicion+prorroga</code>: one more month of work and more money, five times. Version 6 is not in the
+      modifications dataset yet. It comes from the daily snapshot, linked to the change request filed on 2026-12-22, so the change shows
+      the next day instead of one or two months later.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="decisions" n={4} title="Three decisions">
+    <div class="decisions">
+      <article class="decision">
+        <h3>Snapshots plus events, not one source</h3>
+        <p class="options mono muted">Options: only the modifications · only the daily snapshots · join them</p>
+        <p>
+          Modifications have complete values but come one to two months late. Snapshots are on time but don't say why something changed.
+          Change requests are on time but have no values. Joined, a change shows the next day, with its values and its type.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>Python lands the data, dbt transforms it</h3>
+        <p class="options mono muted">Options: clean and model in Python · keep Python to downloading and put every rule in SQL</p>
+        <p>
+          Every rule lives in one place, with tests. The same SQL runs on DuckDB, on a laptop and in CI, and on Snowflake, and CI compiles it for Athena too; the
+          few functions that differ live in one macro file. Silver keeps every column as text, so a bad value becomes a flagged record
+          instead of a failed load.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>Lambda and a full rebuild, instead of a server</h3>
+        <p class="options mono muted">Options: keep version 1's EC2 instance · one Lambda call per dataset</p>
+        <p>
+          Each dataset fits in one 15-minute call, downloads run in parallel, and a failure is retried for that dataset only. There is
+          no server to start, patch or stop. The history is rebuilt from silver on every run: simple, always consistent, and cheap at
+          this size.
+        </p>
+      </article>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="quality" n={5} title="Data quality: what breaks and how it's caught">
+    <ul class="ticks">
+      <li><strong>Values that aren't numbers or dates.</strong> dbt casts with <code>TRY_CAST</code>, so a bad value becomes empty and a rule flags it with its reason and the value seen. The run flagged 333 records.</li>
+      <li><strong>Columns the source stops filling.</strong> A table tracks the share of empty values per dataset, column and day.</li>
+      <li><strong>Words that disagree with values.</strong> If the text says addition but the value did not go up, a rule flags it. Where values are known, they agree with the words in 99.5% of additions (8,266 events) and 99.7% of extensions (8,763).</li>
+      <li><strong>Rows that arrive late.</strong> Each run looks three days back, so a late row is picked up by the next run. dbt removes the repeats.</li>
+      <li><strong>Tests on every run.</strong> 56 data tests: unique keys, accepted values, versions without gaps, one current version per contract, no named persons, and a warning when a day has many changes the rules could not classify. Plus 3 unit tests for the history rules.</li>
+      <li><strong>People are never named.</strong> A contractor who is a person becomes PERSONA NATURAL, and their ID becomes a keyed hash, so the same contractor can be followed across contracts without knowing who it is. This runs before anything is written, so not even bronze has the original values.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection id="result" n={6} title="Before and after">
+    <div class="ba">
+      <div>
+        <h3>Before · version 1</h3>
+        <ul>
+          <li>Four views of the present on a public dashboard.</li>
+          <li>No way to see how a contract changed, or when.</li>
+        </ul>
+      </div>
+      <div class="after">
+        <h3>After · version 2</h3>
+        <ul>
+          <li>Every version of every contract, and every change with its type and its values before and after.</li>
+          <li>The four dashboard views keep their names and columns, so the dashboard keeps working.</li>
+          <li>A list of contracts whose additions pass 50% of the initial value (Ley 80 de 1993, art. 40), for a person to review.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>63,548</b><span>changes, each with its type</span></div>
+      <div class="metric"><b>33,560</b><span>versions across 17,475 contracts</span></div>
+      <div class="metric"><b>68</b><span>contracts whose additions pass 50% of the first value, after setting aside 1,709 under special regime</span></div>
+      <div class="metric"><b>56</b><span>data tests on every run, plus 3 unit tests for the history rules</span></div>
+    </div>
+    <p class="note">
+      From a local run: the last 3 days of every dataset, plus the full change history of the 10,709 contracts that
+      showed changes. It took 132 seconds.
+    </p>
+    <p class="note">
+      On Snowflake, with the same data and an extra-small warehouse, the same models loaded in 29 seconds and built in 25, with all
+      56 data tests and 3 unit tests passing. All 22 tables match DuckDB's row counts; 14 match row by row, and the other 8 differ only
+      in how 47 text values with a no-break space are trimmed, and in one rounding (181.8 against 181.9).
+    </p>
+  </CaseSection>
+
+  <CaseSection id="atenea" n={7} title="At Agencia Atenea">
+    <p>
+      I took the same idea to Agencia Atenea, where it keeps every version of the agency's contracts: extensions, budget additions,
+      suspensions and transfers to a new contractor. It runs on Spark and Delta Lake in OCI Data Flow, orchestrated with Dagster, and
+      feeds Power BI. That code belongs to the agency and stays private.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="github" n={8} title="On GitHub">
+    <div class="repo">
+      <p>
+        The repo has what this page leaves out: how to run it on a laptop with DuckDB, every dbt model and test, the Terraform, and the
+        masked public sample that CI uses.
+      </p>
+      <a href={repo} target="_blank" rel="noopener">github.com/juancamil-o/secop-ii-lakehouse ↗</a>
+    </div>
+  </CaseSection>
+</CaseLayout>

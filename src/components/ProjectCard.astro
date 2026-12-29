@@ -1,0 +1,278 @@
+---
+import type { Project } from '../data/site';
+import T from './T.astro';
+import Secop from './diagrams/Secop.astro';
+import Golden from './diagrams/Golden.astro';
+import Sources from './diagrams/Sources.astro';
+import Agents from './diagrams/Agents.astro';
+import Events from './diagrams/Events.astro';
+
+interface Props { p: Project; big?: boolean }
+const { p, big = false } = Astro.props;
+const Diagram = { secop: Secop, golden: Golden, sources: Sources, agents: Agents, events: Events }[p.diagram];
+const external = (url?: string) => (url?.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {});
+const video = p.video;
+const demo = video?.demo;
+const size = video?.size ?? { w: 1120, h: 560 };
+const visualLink = demo
+  ? { href: demo.src, 'data-demo': p.id, 'aria-label': `Watch the demo: ${p.title}` }
+  : { href: p.caseUrl, 'aria-label': `Case study: ${p.title}` };
+---
+<article class:list={['card', { big }]} id={p.id}>
+  <a class:list={['visual', { 'has-video': video }]} {...visualLink}>
+    {video ? (
+      <video
+        class="loop"
+        muted
+        loop
+        playsinline
+        preload="none"
+        aria-hidden="true"
+        width={size.w}
+        height={size.h}
+        data-light={video.loop.light}
+        data-dark={video.loop.dark}
+        style={`--poster-light: url('${video.poster.light}'); --poster-dark: url('${video.poster.dark}'); --ratio: ${size.w} / ${size.h}`}
+      ></video>
+    ) : (
+      <div class="scroll"><Diagram /></div>
+    )}
+    {big && !demo && (
+      <span class="watch mono">
+        <span class="play" aria-hidden="true"></span>
+        <mark class="todo">demo video coming · 1 minute, no sound</mark>
+      </span>
+    )}
+  </a>
+  <div class="body">
+    <div class="text">
+      <p class="where mono muted">{p.where}</p>
+      <h3><a href={p.caseUrl}>{p.title}</a></h3>
+      <p class="summary">{p.summary}</p>
+      {p.versions ? (
+        <ul class="versions">
+          {p.versions.map((v) => (
+            <li>
+              <span class="v-label mono muted">{v.label}</span>
+              <span class="v-stack mono">{v.stack}</span>
+              <span class="v-links">
+                {v.links?.map((l) => (
+                  <a href={l.url} {...external(l.url)}>{l.label} <span aria-hidden="true">↗</span></a>
+                ))}
+                {v.private && <span class="private mono muted" title="Client code stays private.">Private code</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="stack mono">
+          {p.stack.join(' · ')}
+          {p.stackNote && <> <T v={p.stackNote} /></>}
+          {p.next && <span class="next muted">Next: {p.next}</span>}
+        </p>
+      )}
+      <p class="links">
+        <a class="primary" href={p.caseUrl}>Case study <span aria-hidden="true">→</span></a>
+        {demo && (
+          <a class="demo-link" href={demo.src} data-demo={p.id}>
+            <svg class="play-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="10" /><path d="M8 5.8l6.2 4.2L8 14.2z" /></svg>
+            Watch the demo <span class="mono muted">{demo.label}</span>
+          </a>
+        )}
+        {!p.versions && (p.code === 'public' ? (
+          <a href={p.codeUrl} {...external(p.codeUrl)}>Code <span aria-hidden="true">↗</span></a>
+        ) : (
+          <span class="private mono muted" title="Client code stays private. The case study uses made-up data.">Private code</span>
+        ))}
+      </p>
+    </div>
+    {p.metrics && (
+      <dl class="metrics">
+        {p.metrics.map((m) => (
+          <div>
+            <dt class="mono muted">{m.label}</dt>
+            <dd><T v={m.value} /></dd>
+          </div>
+        ))}
+      </dl>
+    )}
+  </div>
+  {demo && (
+    <dialog class="demo" id={`demo-${p.id}`} aria-label={`Demo: ${p.title}`}>
+      <div class="demo-head">
+        <p class="mono muted">Demo · {demo.label} · {demo.data}</p>
+        <form method="dialog"><button class="close" aria-label="Close the demo">×</button></form>
+      </div>
+      <video controls playsinline preload="none" poster={demo.poster} src={demo.src} width="1920" height="1080"></video>
+    </dialog>
+  )}
+</article>
+
+<script>
+  const root = document.documentElement;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const loops = [...document.querySelectorAll<HTMLVideoElement>('video.loop')];
+  const onScreen = new Set<HTMLVideoElement>();
+
+  const sync = (v: HTMLVideoElement) => {
+    if (still.matches || !onScreen.has(v)) {
+      v.pause();
+      if (still.matches && v.getAttribute('src')) {
+        v.removeAttribute('src');
+        v.load();
+      }
+      return;
+    }
+    const want = (root.dataset.theme === 'dark' ? v.dataset.dark : v.dataset.light) ?? '';
+    if (v.getAttribute('src') !== want) v.src = want;
+    v.play().catch(() => {});
+  };
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) onScreen.add(v);
+        else onScreen.delete(v);
+        sync(v);
+      }
+    },
+    { threshold: 0.25 },
+  );
+  loops.forEach((v) => io.observe(v));
+  still.addEventListener('change', () => loops.forEach(sync));
+  new MutationObserver(() => loops.forEach(sync)).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
+  document.querySelectorAll<HTMLAnchorElement>('a[data-demo]').forEach((link) => {
+    const dialog = document.getElementById(`demo-${link.dataset.demo}`) as HTMLDialogElement | null;
+    const player = dialog?.querySelector('video');
+    if (!dialog || !player) return;
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      dialog.showModal();
+      player.play().catch(() => {});
+    });
+    dialog.addEventListener('close', () => player.pause());
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+  });
+</script>
+
+<style>
+  .card { display: flex; flex-direction: column; gap: 22px; }
+
+  .card:not(.big) { display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; padding-bottom: 64px; }
+  .card:not(.big) .body, .card:not(.big) .text { display: contents; }
+  .card:not(.big) .visual { display: flex; align-items: center; margin-bottom: 22px; }
+  .card:not(.big) .scroll { width: 100%; }
+  @media (max-width: 860px) { .card:not(.big) { padding-bottom: 56px; } }
+
+  .visual {
+    position: relative;
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    transition: border-color 0.15s;
+  }
+  .visual:hover { border-color: var(--faint); }
+  .big .visual { padding: 32px 36px; }
+  @media (max-width: 640px) {
+    .big .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .big .scroll :global(svg) { min-width: 640px; }
+  }
+  @media (max-width: 640px) { .visual, .big .visual { padding: 12px; } }
+
+  .visual.has-video,
+  .big .visual.has-video { padding: 0; overflow: hidden; isolation: isolate; }
+  .loop {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: var(--ratio, 2 / 1);
+    object-fit: cover;
+    background: var(--poster-light) center / cover no-repeat;
+  }
+  :global([data-theme='dark']) .loop { background-image: var(--poster-dark); }
+
+  .demo-link { color: var(--ink); }
+  .demo-link .muted { font-weight: 400; font-size: 0.85rem; margin-left: 4px; }
+  .play-ico { vertical-align: -3px; margin-right: 6px; }
+  .play-ico circle { fill: var(--ink); }
+  .play-ico path { fill: var(--bg); }
+
+  .demo {
+    width: min(1100px, 94vw);
+    max-height: 94vh;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  .demo::backdrop { background: rgb(0 0 0 / 0.72); }
+  .demo-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 18px; }
+  .demo-head p { margin: 0; }
+  .demo-head form { margin: 0; }
+  .close { font: inherit; font-size: 1.6rem; line-height: 1; color: var(--muted); background: none; border: 0; padding: 4px 10px; cursor: pointer; border-radius: 6px; }
+  .close:hover { color: var(--ink); background: var(--bg); }
+  .demo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #121211; }
+
+  .watch {
+    margin-top: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .play {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--ink);
+    position: relative;
+  }
+  .play::after {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 9px;
+    border-left: 10px solid var(--bg);
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+  }
+
+  .body { display: grid; gap: 32px; }
+  .big .body { grid-template-columns: 1.25fr 1fr; align-items: start; }
+  @media (max-width: 860px) { .big .body { grid-template-columns: 1fr; } }
+
+  .where { margin: 0 0 6px; }
+  h3 { margin: 0 0 10px; font-size: 1.25rem; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; }
+  .big h3 { font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.02em; }
+  h3 a { text-decoration: none; }
+  h3 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  .summary { margin: 0 0 14px; color: var(--muted); }
+  .big .summary { font-size: 1.05rem; margin-bottom: 22px; }
+  .stack { margin: 0 0 16px; color: var(--ink); }
+  .next { display: block; margin-top: 4px; }
+  .links { margin: 0; display: flex; gap: 22px; align-items: baseline; flex-wrap: wrap; }
+  .links a, .v-links a { font-weight: 600; text-decoration: none; }
+  .links a:hover, .v-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+  .links .primary { color: var(--accent); }
+
+  .versions { list-style: none; margin: 0 0 20px; padding: 0; }
+  .versions li { display: grid; grid-template-columns: 136px 1fr; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .versions li:last-child { border-bottom: 1px solid var(--line); }
+  .v-label { grid-row: span 2; padding-top: 2px; }
+  .v-stack { color: var(--ink); line-height: 1.5; }
+  .v-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.95rem; }
+  @media (max-width: 560px) { .versions li { grid-template-columns: 1fr; } .v-label { grid-row: auto; } }
+
+  .metrics { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 28px; border-left: 1px solid var(--line); padding-left: 28px; }
+  @media (max-width: 860px) { .metrics { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 24px; } }
+  .metrics div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
+  .metrics dd { margin: 0; font-size: 2rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+  .metrics dt { line-height: 1.4; }
+</style>

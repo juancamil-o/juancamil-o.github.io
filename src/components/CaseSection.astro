@@ -1,0 +1,9 @@
+---
+interface Props { id: string; n: number; title: string }
+const { id, n, title } = Astro.props;
+---
+<section id={id} class="cs">
+  <p class="cs-n mono">{String(n).padStart(2, '0')}</p>
+  <h2>{title}</h2>
+  <slot />
+</section>

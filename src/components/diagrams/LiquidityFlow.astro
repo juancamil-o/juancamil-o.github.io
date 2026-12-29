@@ -1,0 +1,64 @@
+---
+const W = 160;
+const H = 62;
+const X = [0, 200, 400, 600, 800];
+const R1 = 40;
+const R2 = 202;
+const ways = ['SFTP', 'Box', 'API'];
+const top = [
+  { name: 'Airflow', cap: 'a pipeline per source', i: 1 },
+  { name: 'AWS S3', cap: 'raw copy, as it came', i: 2 },
+  { name: 'Checks', cap: 'arrived, types, ranges', i: 3 },
+  { name: 'Clean', cap: 'one shape per table', i: 4 },
+];
+const bottom = [
+  { name: 'Mortgage team', cap: 'reads the model', i: 1 },
+  { name: 'Liquidity model', cap: 'calculated, not typed', i: 2, accent: true },
+  { name: 'Calculations', cap: 'on the clean tables', i: 3, accent: true },
+  { name: 'SQL Server', cap: 'clean tables', i: 4, accent: true },
+];
+---
+<svg class="diagram" viewBox="-12 0 984 330" role="img" aria-label="Twelve sources arrive over SFTP, Box or an API. Airflow runs one pipeline per source, on its own schedule. Each pipeline keeps the raw copy in S3, checks that the data arrived with the rows and types expected, cleans it and loads SQL Server. The calculations that build the liquidity model run on those tables, and the Mortgage Investments team reads the model. An alert goes out when a load fails or is late.">
+  <defs>
+    <marker id="lf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-gate" />
+    </marker>
+  </defs>
+  <text x={X[0]} y="32" class="d-cap">12 sources</text>
+  {ways.map((w, k) => (
+    <g>
+      <rect x={X[0]} y={R1 + k * 30 - 2} width={W} height="24" rx="6" class="d-box" />
+      <text x={X[0] + 14} y={R1 + k * 30 + 14} class="d-code">{w}</text>
+      <path d={`M${X[0] + W} ${R1 + k * 30 + 10} C ${X[0] + W + 20} ${R1 + k * 30 + 10}, ${X[1] - 20} ${R1 + 10 + H / 2}, ${X[1] - 2} ${R1 + 10 + H / 2}`} class="d-line d-thin" marker-end={k === 1 ? 'url(#lf-arrow)' : undefined} />
+    </g>
+  ))}
+
+  {top.map((b) => (
+    <g>
+      <rect x={X[b.i]} y={R1 + 10} width={W} height={H} rx="8" class="d-box" />
+      <text x={X[b.i] + 14} y={R1 + 36} class="d-label">{b.name}</text>
+      <text x={X[b.i] + 14} y={R1 + 56} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+  {bottom.map((b) => (
+    <g>
+      <rect x={X[b.i]} y={R2} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': b.accent }]} />
+      <text x={X[b.i] + 14} y={R2 + 26} class="d-label">{b.name}</text>
+      <text x={X[b.i] + 14} y={R2 + 46} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+  <rect x={X[0]} y={R2} width={W} height={H} rx="8" class="d-box d-warnbox" stroke-dasharray="4 4" />
+  <text x={X[0] + 14} y={R2 + 26} class="d-label">Alert</text>
+  <text x={X[0] + 14} y={R2 + 46} class="d-cap">a load fails or is late</text>
+
+  {[1, 2, 3].map((i) => (
+    <path d={`M${X[i] + W} ${R1 + 10 + H / 2} H${X[i + 1] - 2}`} class="d-line" marker-end="url(#lf-arrow)" />
+  ))}
+  <path d={`M${X[4] + W / 2} ${R1 + 10 + H} V${R2 - 2}`} class="d-line" marker-end="url(#lf-arrow)" />
+  {[4, 3, 2].map((i) => (
+    <path d={`M${X[i]} ${R2 + H / 2} H${X[i - 1] + W + 2}`} class="d-line" marker-end="url(#lf-arrow)" />
+  ))}
+  <path d={`M${X[1] + 40} ${R1 + 10 + H} V${R1 + H + 50} H${X[0] + 80} V${R2 - 2}`} class="d-line d-warnline" marker-end="url(#lf-arrow)" />
+
+  <text x={X[0]} y="318" class="d-cap">Each source has its own pipeline and schedule, so a late or broken source does not hold up the other eleven.</text>
+</svg>

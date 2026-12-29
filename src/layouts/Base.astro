@@ -1,0 +1,64 @@
+---
+import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/global.css';
+
+interface Props { title: string; description: string; image?: string }
+const { title, description, image = '/videos/secop-loop-dark.jpg' } = Astro.props;
+const base = Astro.site ?? Astro.url;
+const url = new URL(Astro.url.pathname, base).href;
+const ogImage = new URL(image, base).href;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem('theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+    <script>
+      const root = document.documentElement;
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+        const sync = () => {
+          const dark = root.dataset.theme === 'dark';
+          btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+          btn.setAttribute('aria-pressed', String(dark));
+        };
+        sync();
+        btn.addEventListener('click', () => {
+          root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          localStorage.setItem('theme', root.dataset.theme);
+          sync();
+        });
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        if (!localStorage.getItem('theme')) root.dataset.theme = e.matches ? 'dark' : 'light';
+      });
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const applyMotion = () =>
+        document.querySelectorAll<SVGSVGElement>('svg.diagram').forEach((s) => (still.matches ? s.pauseAnimations() : s.unpauseAnimations()));
+      applyMotion();
+      still.addEventListener('change', applyMotion);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,225 @@
+---
+import Base from '../layouts/Base.astro';
+import T from '../components/T.astro';
+import Icon from '../components/Icon.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import LogoStrip from '../components/LogoStrip.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { DRAFT, profile, links, featured, projects, earlier, stack, learning, experience } from '../data/site';
+
+const recent = experience.filter((e) => !e.older);
+const older = experience.filter((e) => e.older);
+const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+<Base title={`${profile.name} · ${profile.role}`} description={profile.headline}>
+  {DRAFT && (
+    <p class="draft mono">Draft · <mark class="todo">highlighted</mark> text is a placeholder</p>
+  )}
+
+  <SiteHeader home />
+
+  <main id="top">
+    <section class="hero wrap">
+      <p class="mono muted">{profile.role} · {profile.place}</p>
+      <h1>{profile.headline}</h1>
+      <p class="intro"><T v={profile.intro} /></p>
+      <p class="cta">
+        <a class="btn" href="#work">See my work</a>
+      </p>
+    </section>
+
+    <div class="wrap logos">
+      <p class="mono muted">Who I've worked with</p>
+      <LogoStrip />
+    </div>
+
+    <section id="work" class="wrap">
+      <div class="section-head">
+        <h2>Selected work</h2>
+        <p>Client code stays private, so those case studies use made-up data. SECOP II's open-source version is public: code and article.</p>
+      </div>
+      <ProjectCard p={featured} big />
+      <div class="grid">
+        {projects.map((p) => <ProjectCard p={p} />)}
+      </div>
+      <details class="older other" id="other-work">
+        <summary class="mono">Other work ({earlier.length})</summary>
+        {earlier.map((e) => (
+          <div class="other-item">
+            <p class="mono muted small-where">{e.where}</p>
+            <h3>{e.title}</h3>
+            <p class="muted">{e.summary}</p>
+            <p class="mono stack-line">{e.stack.join(' · ')} <span class="muted">· private code</span></p>
+          </div>
+        ))}
+      </details>
+    </section>
+
+    <hr class="rule wrap" />
+
+    <section id="experience" class="wrap">
+      <div class="section-head"><h2>Experience</h2></div>
+      <ol class="timeline">
+        {recent.map((e) => (
+          <li>
+            <p class="dates mono muted"><T v={e.dates} /></p>
+            <div>
+              <h3>{e.role} <span class="muted">· {e.org}</span></h3>
+              <p class="muted"><T v={e.note} /></p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <details class="older">
+        <summary class="mono">Earlier roles ({older.length})</summary>
+        <ol class="timeline">
+          {older.map((e) => (
+            <li>
+              <p class="dates mono muted"><T v={e.dates} /></p>
+              <div>
+                <h3>{e.role} <span class="muted">· {e.org}</span></h3>
+                <p class="muted"><T v={e.note} /></p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
+
+    <hr class="rule wrap" />
+
+    <section id="stack" class="wrap">
+      <div class="section-head">
+        <h2>Stack</h2>
+        <p>Only tools I've shipped with.</p>
+      </div>
+      <div class="stack">
+        {stack.map((g) => (
+          <div class={g.items.length > 4 ? 'group wide' : 'group'}>
+            <h3 class="mono muted">{g.group}</h3>
+            <ul>
+              {g.items.map((it) => (
+                <li>
+                  <span class="item">
+                    <span aria-hidden="true"><Icon name={it.name} icon={it.icon} label={it.badge} size={30} /></span>
+                    <span class="tool"><strong>{it.name}</strong></span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {learning.length > 0 && (
+          <div class="group learning">
+            <h3 class="mono muted">Learning now</h3>
+            <ul>
+              {learning.map((it) => (
+                <li>
+                  <span class="item">
+                    <Icon name={it.name} icon={it.icon} size={30} />
+                    <span class="tool"><strong>{it.name}</strong><span class="mono muted">{it.note ?? 'no shipped project yet'}</span></span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section id="contact" class="contact">
+      <div class="wrap contact-in">
+        <div>
+          <h2>Get in touch</h2>
+          <p class="muted">Questions about a project, the code or the data behind it? Write to me.</p>
+          <ul class="contact-links">
+            <li><span class="mono muted">Email</span> <a href={`mailto:${links.email}`}>{links.email}</a></li>
+            <li><span class="mono muted">LinkedIn</span> <a href={links.linkedin}>{bare(links.linkedin)}</a></li>
+            <li><span class="mono muted">GitHub</span> <a href={links.github}>{bare(links.github)}</a></li>
+            <li><span class="mono muted">CV</span> <a href={profile.cv}>Download PDF</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <SiteFooter />
+</Base>
+
+<script>
+  const openTarget = () => {
+    const el = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    if (el instanceof HTMLDetailsElement) el.open = true;
+  };
+  addEventListener('hashchange', openTarget);
+  openTarget();
+</script>
+
+<style>
+  .draft { margin: 0; padding: 6px 16px; text-align: center; border-bottom: 1px solid var(--line); color: var(--muted); }
+
+
+  .hero { padding-top: 96px; padding-bottom: 56px; }
+  .hero h1 { margin: 14px 0 22px; font-size: clamp(2.3rem, 5.6vw, 4.2rem); line-height: 1.05; font-weight: 650; letter-spacing: -0.035em; max-width: 25ch; }
+  .intro { margin: 0 0 32px; font-size: 1.15rem; max-width: 60ch; color: var(--muted); }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 0; }
+  .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 600; border: 1px solid var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--accent); border-color: var(--accent); }
+  .btn.ghost { background: none; color: var(--ink); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--ink); background: none; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--ink); border-color: var(--ink); }
+
+  .logos { padding-bottom: 24px; }
+  .logos > p { margin: 0 0 12px; }
+  .small { font-size: 0.72rem; margin: 0; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 72px; margin-bottom: -64px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; margin-top: 56px; margin-bottom: -56px; } }
+  @media (min-width: 861px) { .grid > :global(:last-child:nth-child(odd)) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 20px); } }
+
+
+  .stack { display: grid; grid-template-columns: repeat(5, 1fr); gap: 44px 28px; }
+  .group.wide { grid-column: span 2; }
+  .group.wide ul { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 28px; }
+  @media (max-width: 1040px) { .stack { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .stack { grid-template-columns: 1fr; } .group.wide { grid-column: auto; } }
+  .group h3 { margin: 0 0 16px; font-weight: 500; white-space: nowrap; }
+  .group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+  .group a, .group .item { display: flex; gap: 14px; align-items: center; text-decoration: none; }
+  .group a:hover strong { color: var(--accent); }
+  .tool { display: flex; flex-direction: column; line-height: 1.35; }
+  .tool strong { font-weight: 600; }
+  .learning { opacity: 0.85; }
+  .learning :global(.brand) { color: var(--muted); }
+
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+  .timeline li:first-child { border-top: 0; }
+  @media (max-width: 640px) { .timeline li { grid-template-columns: 1fr; gap: 4px; } }
+  .timeline h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 600; }
+  .timeline h3 .muted { font-weight: 400; }
+  .timeline p { margin: 0; }
+  .dates { padding-top: 3px; }
+  .older { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .older summary, .qs summary { cursor: pointer; }
+  .older summary { color: var(--muted); }
+
+  .qs { max-width: 72ch; }
+  .other { margin-top: 56px; }
+  .other-item { max-width: 72ch; padding: 20px 0 4px; }
+  .other-item h3 { margin: 6px 0 10px; font-size: 1.15rem; font-weight: 650; line-height: 1.3; }
+  .other-item p { margin: 0 0 10px; }
+  .small-where { font-size: 0.78rem; margin: 0; }
+  .stack-line { font-size: 0.82rem; }
+  .qs details { border-top: 1px solid var(--line); padding: 16px 0; }
+  .qs summary { font-weight: 600; }
+  .qs p { margin: 10px 0 0; }
+
+  .contact { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .contact h2 { margin: 0 0 14px; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; font-weight: 650; letter-spacing: -0.02em; max-width: 20ch; }
+  .contact-links { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 10px; }
+  .contact-links li { display: grid; grid-template-columns: 80px 1fr; align-items: baseline; }
+
+</style>

@@ -1,0 +1,6 @@
+---
+import type { Text } from '../data/site';
+interface Props { v: Text | Text[] }
+const parts = Array.isArray(Astro.props.v) ? Astro.props.v : [Astro.props.v];
+---
+{parts.map((p) => (typeof p === 'string' ? p : <mark class="todo" title="Placeholder: replace before publishing">{p.todo}</mark>))}

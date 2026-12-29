@@ -1,0 +1,50 @@
+---
+const W = 160;
+const H = 62;
+const X = [0, 200, 400, 600, 800];
+const R1 = 40;
+const R2 = 202;
+const top = [
+  { name: 'Marketplace', cap: 'an order needs shipping' },
+  { name: 'Carrier service', cap: 'quoting logic', accent: true },
+  { name: 'Kafka', cap: 'a request per carrier', accent: true },
+  { name: 'Integrations', cap: 'one per carrier', accent: true },
+  { name: 'Carrier APIs', cap: 'XPO, Echo, TForce…' },
+];
+---
+<svg class="diagram" viewBox="-12 0 984 330" role="img" aria-label="When a marketplace order needs shipping, the backend asks the carrier service for quotes. The service puts one quote request per carrier on Kafka. Each carrier's integration reads its request, calls that carrier's API, retries if the call fails, and puts the quote back on Kafka. The carrier service collects the quotes and returns them to the marketplace. React screens show carrier availability.">
+  <defs>
+    <marker id="kf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-gate" />
+    </marker>
+  </defs>
+  <rect x={X[0] - 8} y="16" width={X[4] - X[0] + 4} height="276" rx="14" class="d-band" />
+  <text x={X[0] + 6} y="32" class="d-cap">Node.js · MySQL · AWS</text>
+
+  {top.map((b, i) => (
+    <g>
+      <rect x={X[i]} y={R1 + 10} width={W} height={H} rx="8" class:list={['d-box', { 'd-accentbox': b.accent }]} />
+      <text x={X[i] + 14} y={R1 + 36} class="d-label">{b.name}</text>
+      <text x={X[i] + 14} y={R1 + 56} class="d-cap">{b.cap}</text>
+    </g>
+  ))}
+  {[0, 1, 2, 3].map((i) => (
+    <path d={`M${X[i] + W} ${R1 + 10 + H / 2} H${X[i + 1] - 2}`} class="d-line" marker-end="url(#kf-arrow)" />
+  ))}
+  <path d={`M${X[4] + 30} ${R1 + 10} C ${X[4] + 10} ${R1 - 18}, ${X[3] + W - 10} ${R1 - 18}, ${X[3] + W - 30} ${R1 + 8}`} class="d-line d-warnline" marker-end="url(#kf-arrow)" />
+  <text x={X[3] + W - 20} y={R1 - 16} class="d-cap">retry if it fails</text>
+
+  <rect x={X[3]} y={R2} width={W} height={H} rx="8" class="d-box d-accentbox" />
+  <text x={X[3] + 14} y={R2 + 26} class="d-label">Kafka</text>
+  <text x={X[3] + 14} y={R2 + 46} class="d-cap">the quotes, as they come</text>
+  <path d={`M${X[3] + W / 2} ${R1 + 10 + H} V${R2 - 2}`} class="d-line" marker-end="url(#kf-arrow)" />
+  <path d={`M${X[3]} ${R2 + H / 2} H${X[1] + W / 2} V${R1 + 10 + H + 2}`} class="d-line" marker-end="url(#kf-arrow)" />
+  <text x={X[1] + W / 2 + 10} y={R2 + H / 2 - 8} class="d-cap">collected by the service</text>
+
+  <rect x={X[0]} y={R2} width={W} height={H} rx="8" class="d-box" />
+  <text x={X[0] + 14} y={R2 + 26} class="d-label">React screens</text>
+  <text x={X[0] + 14} y={R2 + 46} class="d-cap">carrier availability</text>
+  <path d={`M${X[0] + W / 2} ${R1 + 10 + H} V${R2 - 2}`} class="d-line d-thin" stroke-dasharray="3 5" marker-end="url(#kf-arrow)" />
+
+  <text x={X[0]} y="318" class="d-cap">The carriers are asked at the same time, so the wait is the slowest carrier, not all of them added up.</text>
+</svg>

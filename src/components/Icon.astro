@@ -1,0 +1,12 @@
+---
+import * as si from 'simple-icons';
+interface Props { name: string; icon?: string | null; size?: number; label?: string }
+const { name, icon, size = 28, label } = Astro.props;
+const initials = label ?? (name.length <= 4 ? name : name.split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase());
+const data = icon ? (si as Record<string, { path: string }>)[icon] : undefined;
+---
+{data ? (
+  <svg class="brand" viewBox="0 0 24 24" width={size} height={size} role="img" aria-label={name}><path d={data.path} fill="currentColor" /></svg>
+) : (
+  <span class="brand brand-text" style={`--s:${size}px`} role="img" aria-label={name}>{initials}</span>
+)}

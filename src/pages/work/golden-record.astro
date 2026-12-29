@@ -1,0 +1,265 @@
+---
+import CaseLayout from '../../layouts/CaseLayout.astro';
+import CaseSection from '../../components/CaseSection.astro';
+import GoldenFlow from '../../components/diagrams/GoldenFlow.astro';
+import { projects, profile } from '../../data/site';
+
+const sections = [
+  { id: 'problem', label: 'The problem' },
+  { id: 'how', label: 'How it works' },
+  { id: 'files', label: 'The five master files' },
+  { id: 'example', label: 'One student, three programs' },
+  { id: 'decisions', label: 'Three decisions' },
+  { id: 'quality', label: 'Data quality' },
+  { id: 'result', label: 'Before and after' },
+  { id: 'api', label: 'The API for Academia Atenea' },
+];
+const files = [
+  ['JE', 'Jóvenes a la U, later Jóvenes a la E', '10', '53,241'],
+  ['TALAU', 'with the TCF rounds', '17', '44,732'],
+  ['UTC', '', '6', '4,121'],
+  ['FEST', '', '2', '1,245'],
+  ['EFT', '', '3', '973'],
+];
+const rows = [
+  ['JE', 'JE 2', 'CC', '••4821', '19', 'CIUDADBOLIVAR'],
+  ['TALAU', 'TALAU 3', 'CEDULA DE CIUDADANIA', '••4821', '18', 'CIUDAD BOLIVAR'],
+  ['UTC', 'UTC 4', 'TI', '••4821', '17', 'CIUDAD BOLÍVAR'],
+];
+const tests = [
+  ['Logic', '5', 'TI and CC with the same number end up as one person. Someone in JE always has JE as their source. The program count and the per-program flags agree with the list of programs. The key can be rebuilt from the number alone.'],
+  ['Normalization', '4', 'No raw document type, locality or sex value is left, and the list of programs has no empty or unknown entries. The locality test only warns, so a new spelling gets added to the macro instead of stopping the run.'],
+  ['Sanity', '4', 'Birth dates between 1900 and today, strata 1 to 6, emails with an @ and a dot after it, document numbers without spaces.'],
+  ['References', '2', 'Every JE person with a valid number is in the golden record, and every key in the facts table exists in it.'],
+  ['Volume', '3', 'Never fewer people than JE alone, never more than the distinct numbers in all files, and at least some people in more than one program: if nobody is, the merge has stopped working.'],
+];
+const demo = projects.find((p) => p.id === 'golden-record')!.video!.demo!;
+---
+<CaseLayout
+  title={`Golden record case study · ${profile.name}`}
+  description="Six scholarship programs, kept in five master Excel files, merged into one record per student with Python, Oracle ADW, dbt and Airflow."
+  eyebrow="Agencia Atenea · Bogotá · in use"
+  heading="Five master Excel files, one record per student"
+  summary="Agencia Atenea's scholarship programs each kept their own master Excel, written their own way, and one student can be in several of them. I built a pipeline that loads the files into Oracle ADW and, with dbt, keeps one record per person across every program, with the programs they were in. Academia Atenea, the agency's learning platform, looks up its active students through an API."
+  facts={[
+    { label: 'Role', value: "Designed and built it, as the agency's data engineer" },
+    { label: 'Where', value: "Agencia Atenea, Bogotá's agency for higher education, science and technology" },
+    { label: 'Stack', value: 'Python · PL/SQL · OCI Object Storage · Oracle ADW · dbt · Airflow · FastAPI on Databricks Apps' },
+    { label: 'Result', value: '104,312 beneficiary records in 5 files and 38 application rounds, one record per student; every file matched its control sheet' },
+  ]}
+  privateCode="Private code at the agency"
+  demo={demo}
+  sections={sections}
+  next={{ label: 'Investment data sources', url: '/work/investment-sources/' }}
+>
+  <CaseSection id="problem" n={1} title="The problem">
+    <p>
+      Since it started, the agency has opened one scholarship round after another: Jóvenes a la U, which later became Jóvenes a la E,
+      and others known by their initials, such as TALAU, TCF and UTC. Each program keeps a master Excel with its beneficiaries, and each one writes
+      it its own way: <code>TI</code> or <code>TARJETA DE IDENTIDAD</code>, <code>CIUDADBOLIVAR</code> or <code>CIUDAD BOLÍVAR</code>,
+      different columns, different states.
+    </p>
+    <p>
+      One student can win a scholarship in more than one program. And many applied first as minors, with an identity card (TI), and
+      later as adults, with a citizen ID (CC), under the same number. Matching on document type and number counts them twice.
+    </p>
+    <div class="callout">
+      <p>
+        <strong>Before:</strong> five files that could not be added up. Nobody could say how many different people the agency had
+        reached, or who had been in more than one program.
+      </p>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="how" n={2} title="How it works">
+    <p>
+      The master files stay in OCI Object Storage as they came. Python and PL/SQL load each one into its own table in Oracle ADW. dbt
+      takes it from there: one staging model per program puts every value into one spelling, and the next model stacks the programs,
+      counts them per document number and keeps one row per person. One Airflow DAG loads the six programs in parallel (TALAU's file holds two), then runs dbt,
+      its tests and a report. Someone starts it when a new snapshot of the files arrives.
+    </p>
+    <div class="figure"><GoldenFlow /></div>
+    <p class="figure-cap mono muted">29 dbt models: staging for each source, the merge, the golden record, and a star schema of facts and dimensions.</p>
+
+    <h3>From five files to one row per person, in four steps</h3>
+    <ol class="steps">
+      <li><span><strong>One spelling.</strong> Each program's staging model runs the same dbt macros: one for document types, one for Bogotá's 20 localities, with their official names and accents, and one for academic status.</span></li>
+      <li><span><strong>Stack.</strong> The programs go into one table with the same columns, each row still marked with its program and its id in that program.</span></li>
+      <li><span><strong>Count.</strong> For each document number: how many programs, which ones, and the person's id in each. That becomes one flag per program.</span></li>
+      <li><span><strong>Keep one.</strong> When a number shows up in more than one program, the first program in a fixed order wins: JE, TCF, UTC, TALAU, FEST, EFT. If it is still a tie, a CC row beats a TI row.</span></li>
+    </ol>
+    <p>
+      The result is the golden record, one row per person with the values of the winning program, the list of programs they were in
+      and the key that ties it all together. The beneficiaries' facts and the reports point to that key.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="files" n={3} title="The five master files">
+    <p>One snapshot of the files. Six programs fit in five files, because TALAU's file also holds the TCF rounds.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>File</th><th>Program</th><th class="num">Rounds</th><th class="num">Beneficiary rows</th><th>Matches its control sheet</th></tr>
+        </thead>
+        <tbody>
+          {files.map((f) => (
+            <tr>
+              <td class="mono-cell">{f[0]}</td>
+              <td>{f[1]}</td>
+              <td class="mono-cell num">{f[2]}</td>
+              <td class="mono-cell num">{f[3]}</td>
+              <td>Yes</td>
+            </tr>
+          ))}
+          <tr class="hl">
+            <td class="mono-cell">Total</td>
+            <td></td>
+            <td class="mono-cell num">38</td>
+            <td class="mono-cell num">104,312</td>
+            <td>5 of 5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Each file's total was checked against the control sheet the program keeps. For JE, UTC and EFT the totals per round match too.
+      TALAU matches in its total, 44,732, but not round by round: the master file keeps one round per person, and the control sheet counts
+      every time someone took part.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="example" n={4} title="One student, three programs">
+    <p>
+      A made-up student, as the three files would write them. Only the last digits of the number are shown, and they are made up too.
+    </p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>File</th><th>Round</th><th>Document type, as written</th><th>Number</th><th class="num">Age</th><th>Locality, as written</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <td class="mono-cell">{r[0]}</td>
+              <td class="mono-cell">{r[1]}</td>
+              <td class="mono-cell">{r[2]}</td>
+              <td class="mono-cell">{r[3]}</td>
+              <td class="mono-cell num">{r[4]}</td>
+              <td class="mono-cell">{r[5]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Matched on type and number, this is two people: TI ••4821 and CC ••4821. Matched on the number, it is one. The golden record
+      keeps a single row: in 3 programs, JE, TALAU and UTC, with JE's values because JE comes first, the locality written as
+      <code>Ciudad Bolívar</code>, and the same key in every program.
+    </p>
+  </CaseSection>
+
+  <CaseSection id="decisions" n={5} title="Three decisions">
+    <div class="decisions">
+      <article class="decision">
+        <h3>The number is the key, not the type and the number</h3>
+        <p class="options mono muted">Options: type + number, as each file has it · the number alone</p>
+        <p>
+          A student who applied at 17 with a TI and at 18 with a CC is the same person. So the key is a hash of the document number
+          alone, and a test checks that it can always be rebuilt from the number. A test also checks that every number that came with
+          two types ends up in exactly one row.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>A fixed order of programs, and every program's id kept</h3>
+        <p class="options mono muted">Options: the most recent row wins · the most complete row wins · a fixed order</p>
+        <p>
+          When the files disagree, one program has to win. JE comes first because it is the last program a student can reach at Atenea,
+          so its data is the most recent picture of that person. The order is fixed, so every run gives the same answer, and the row keeps
+          the person's id in every program, so anyone can go back to the file a value came from.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>A new home for the API, with the old way of asking</h3>
+        <p class="options mono muted">Options: ask Academia to change its queries · keep the format it already used</p>
+        <p>
+          When the API moved from Oracle to Databricks, it kept accepting the query format Academia Atenea's site already sent, so the
+          site did not have to change. Anything outside that format gets an error instead of a guess.
+        </p>
+      </article>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="quality" n={6} title="Data quality: what breaks and how it's caught">
+    <p>dbt runs 64 tests on the models. 46 are the usual ones: not null, unique, accepted values, relationships. 18 I wrote by hand for the golden record:</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Group</th><th class="num">Tests</th><th>What they check</th></tr>
+        </thead>
+        <tbody>
+          {tests.map((t) => (
+            <tr>
+              <th scope="row">{t[0]}</th>
+              <td class="mono-cell num">{t[1]}</td>
+              <td>{t[2]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <ul class="ticks">
+      <li><strong>A source with its own words.</strong> One program sent sex as <code>Femenino</code> and <code>Masculino</code>, unlike the rest. A test caught it, and the merge now takes that program's other, standard column.</li>
+      <li><strong>Spellings nobody listed.</strong> A locality that arrives in a new form makes the locality test warn, and the fix is one more line in the macro.</li>
+      <li><strong>Totals that must match outside the database.</strong> Each snapshot is checked file by file against the control sheet each program keeps.</li>
+      <li><strong>The API's own checks.</strong> Loading a new master file for the API checks the file's hash, renames the columns to one form and records where each row came from. One later file had 8 repeated document numbers, all students who graduated from Jóvenes a la U and came back through Jóvenes a la E; none of them was an active student.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection id="result" n={7} title="Before and after">
+    <div class="ba">
+      <div>
+        <h3>Before</h3>
+        <ul>
+          <li>Five master files that could not be added up.</li>
+          <li>No count of different people, and no way to see who was in more than one program.</li>
+        </ul>
+      </div>
+      <div class="after">
+        <h3>After</h3>
+        <ul>
+          <li>One row per person across every program, with the programs they were in and where each value came from.</li>
+          <li>Each snapshot checked against the programs' own control sheets.</li>
+          <li>Academia Atenea looks up its active students through an API instead of a file.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>104,312</b><span>beneficiary records in one snapshot of the files</span></div>
+      <div class="metric"><b>4,229</b><span>of them belonged to someone already counted</span></div>
+      <div class="metric"><b>5 of 5</b><span>master files matched their control sheet</span></div>
+      <div class="metric"><b>64</b><span>dbt tests on the models, 18 written by hand</span></div>
+    </div>
+    <p class="note">All figures are aggregates. No record about a person appears on this page or in the video.</p>
+  </CaseSection>
+
+  <CaseSection id="api" n={8} title="The API for Academia Atenea">
+    <p>
+      Academia Atenea, the agency's learning platform, needs to know whether someone is an active Jóvenes a la E student. It gets
+      one record per person with six fields: name, document number, institution, current program, the round they came in through,
+      and status. Only students who are enrolled or have deferred are included.
+    </p>
+    <ol class="steps">
+      <li><span><strong>First version.</strong> A view in Oracle ADW, published with Oracle REST Data Services, behind OAuth2.</span></li>
+      <li><span><strong>Now.</strong> It moved to a FastAPI app on Databricks Apps that reads a Unity Catalog table, with its own token for each client. Same six fields.</span></li>
+      <li><span><strong>Since version 1.1,</strong> the app also accepts the query format Academia's site was already sending, including searches that ignore case and accents, so nothing changed on their side.</span></li>
+    </ol>
+    <div class="metrics">
+      <div class="metric"><b>35,559</b><span>active students in a recent file, one row each</span></div>
+      <div class="metric"><b>6</b><span>fields per student, the same in both versions</span></div>
+    </div>
+    <div class="repo">
+      <p>The code belongs to Agencia Atenea and stays private. The video at the top walks through the same steps with a made-up student.</p>
+      <span class="private mono muted">Private code at the agency</span>
+    </div>
+  </CaseSection>
+</CaseLayout>

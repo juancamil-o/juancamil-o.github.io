@@ -1,0 +1,192 @@
+---
+import CaseLayout from '../../layouts/CaseLayout.astro';
+import CaseSection from '../../components/CaseSection.astro';
+import LiquidityFlow from '../../components/diagrams/LiquidityFlow.astro';
+import { projects, profile } from '../../data/site';
+
+const sections = [
+  { id: 'problem', label: 'The problem' },
+  { id: 'model', label: 'What the model answers' },
+  { id: 'how', label: 'How it works' },
+  { id: 'ways', label: 'Three ways in' },
+  { id: 'decisions', label: 'Three decisions' },
+  { id: 'quality', label: 'Data quality' },
+  { id: 'result', label: 'Before and after' },
+];
+const ways = [
+  ['SFTP', 'The source leaves a file on its server.', 'Picks the file up on the source’s schedule and keeps it as it came.'],
+  ['Box', 'The source shares a file in a Box folder.', 'Downloads it on schedule and keeps it as it came.'],
+  ['API', 'The source has a web service.', 'Asks it for the data and keeps the response as it came.'],
+];
+const demo = projects.find((p) => p.id === 'investment-sources')!.video!.demo!;
+---
+<CaseLayout
+  title={`Investment data sources case study · ${profile.name}`}
+  description="Twelve investment data sources, each with its own Airflow pipeline, feeding a liquidity model that used to be built by hand in Excel and now updates every day."
+  eyebrow="RBC · via Sombra · in use"
+  heading="Twelve data sources, and a liquidity model that no longer lives in Excel"
+  summary="A Mortgage Investments team ran its liquidity model by hand in Excel. I rebuilt it end to end: an Airflow pipeline for each of its twelve sources, into S3 and SQL Server, and the model itself on top, now calculated every day."
+  facts={[
+    { label: 'Role', value: 'Forward deployed engineer, via Sombra. I own the model end to end, from the business team\'s requirements to the pipelines and the calculations, with a solutions architect' },
+    { label: 'Where', value: 'RBC, through Sombra' },
+    { label: 'Stack', value: 'Python · Airflow · SFTP, Box and APIs · AWS S3 · SQL Server' },
+    { label: 'Result', value: '12 sources on their own pipelines and a model that updates every day; building it exposed typing errors that made market value and duration wrong' },
+  ]}
+  privateCode="Private code at the client"
+  demo={demo}
+  sections={sections}
+  next={{ label: 'SECOP II', url: '/work/secop-ii/' }}
+>
+  <CaseSection id="problem" n={1} title="The problem">
+    <p>
+      The team that manages the firm's mortgage investments keeps a liquidity model: it tells them how much cash to keep so they can
+      cover a sudden move in interest rates. Its inputs come from twelve sources, among them positions, market data and benchmarks, and
+      they don't arrive the same way: some sources leave files on an SFTP server, some share them in Box, and some only answer through
+      an API. Each one has its own format and its own timing.
+    </p>
+    <div class="callout">
+      <p>
+        <strong>Before:</strong> someone downloaded an Excel file, changed some numbers by hand and copied them into another Excel. While
+        building the model I found several typing errors in the Excel dashboards that made market value and duration come out wrong.
+      </p>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="model" n={2} title="What the model answers">
+    <p>
+      If interest rates jumped tomorrow, how much cash would the team need? The model answers with a rate shock: it assumes rates move by
+      a set amount, for example 150 basis points (1.5 percentage points), and works out each position's market value and its duration,
+      how much its price moves when rates move. Positions are identified by their CUSIP, and long and short forwards count too. Added up,
+      the result tells the team how much cash to keep. Every input comes from one of the twelve sources, so one wrong number changes the
+      answer.
+    </p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Made-up position</th><th class="num">Market value</th><th class="num">Duration</th><th class="num">Rates up 150 bp</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A mortgage bond</td>
+            <td class="mono-cell num">$10,000,000</td>
+            <td class="mono-cell num">5</td>
+            <td class="mono-cell num">about −$750,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Made-up numbers. A duration of 5 means the price falls about 5 × 1.5% = 7.5% when rates rise 1.5 points.</p>
+  </CaseSection>
+
+  <CaseSection id="how" n={3} title="How it works">
+    <p>
+      Every source has its own pipeline in Airflow, on its own schedule. A pipeline brings the data in, keeps the raw copy in S3, checks
+      that what arrived is what was expected, cleans it and loads it into SQL Server. The calculations that build the liquidity model run
+      on those clean tables, and the model updates every day.
+    </p>
+    <div class="figure"><LiquidityFlow /></div>
+    <p class="figure-cap mono muted">Source and table names stay private, so the diagram uses kinds of steps, not names.</p>
+
+    <h3>One run of one source, in five steps</h3>
+    <ol class="steps">
+      <li><span><strong>Bring it in.</strong> Pick up the file from SFTP or Box, or call the API, when that source's schedule says so.</span></li>
+      <li><span><strong>Keep the raw copy.</strong> What arrived goes to S3 exactly as it came, before anything touches it.</span></li>
+      <li><span><strong>Check it.</strong> Did the expected file or response arrive? Are dates, amounts and other values the right type, and in range?</span></li>
+      <li><span><strong>Clean and load.</strong> The data takes one shape per table and goes into SQL Server.</span></li>
+      <li><span><strong>Calculate.</strong> The model's calculations run on the clean tables, and the team reads the result.</span></li>
+    </ol>
+  </CaseSection>
+
+  <CaseSection id="ways" n={4} title="Three ways in">
+    <p>Twelve sources, three ways of reaching them. Each needs its own kind of pipeline step, but they all end the same way: a raw copy in S3.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Way in</th><th>How the source delivers</th><th>What the pipeline does</th></tr>
+        </thead>
+        <tbody>
+          {ways.map((w) => (
+            <tr>
+              <th scope="row">{w[0]}</th>
+              <td>{w[1]}</td>
+              <td>{w[2]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The kinds of data include positions, forwards, market data and benchmarks. Which source uses which way stays private.</p>
+  </CaseSection>
+
+  <CaseSection id="decisions" n={5} title="Three decisions">
+    <div class="decisions">
+      <article class="decision">
+        <h3>One pipeline per source, not one job for everything</h3>
+        <p class="options mono muted">Options: one job that loads all twelve · one pipeline and schedule per source</p>
+        <p>
+          Each source arrives at its own time and breaks in its own way. With one pipeline each, a late or broken source does not hold up
+          the other eleven, and an alert says exactly which source it was.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>Keep the raw copy before cleaning</h3>
+        <p class="options mono muted">Options: clean on the way in · keep what arrived in S3, then clean</p>
+        <p>
+          The raw copy in S3 is what the source actually sent. If a cleaning rule changes or a number looks wrong, the data can be checked
+          and processed again from that copy, without asking the source for it again.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>The calculations move to the database</h3>
+        <p class="options mono muted">Options: keep the workbook and feed it files · calculate the model from the clean tables</p>
+        <p>
+          I rebuilt the model's calculations on the clean tables instead of feeding the workbook. The copy and paste, where the typing
+          errors came from, is no longer part of the model, and every daily run uses the same inputs in the same shape.
+        </p>
+      </article>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="quality" n={6} title="Data quality: what breaks and how it's caught">
+    <ul class="ticks">
+      <li><strong>A source that doesn't deliver.</strong> Each pipeline checks that the file or response it expects arrived.</li>
+      <li><strong>Values that don't make sense.</strong> Dates, amounts and other values are checked for type and range before the load.</li>
+      <li><strong>A load that fails or comes late.</strong> An alert goes out, naming the source.</li>
+      <li><strong>Problems in production.</strong> Each one is logged in Jira, where it gets a cause and a fix.</li>
+      <li><strong>A fix that needs the data again.</strong> The raw copy in S3 is there, as the source sent it.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection id="result" n={7} title="Before and after">
+    <div class="ba">
+      <div>
+        <h3>Before</h3>
+        <ul>
+          <li>Download an Excel, change numbers by hand, copy them into another Excel.</li>
+          <li>Typing errors that made market value and duration come out wrong.</li>
+        </ul>
+      </div>
+      <div class="after">
+        <h3>After</h3>
+        <ul>
+          <li>Twelve sources, each with its own Airflow pipeline and schedule.</li>
+          <li>Every input checked, with a raw copy in S3 and clean tables in SQL Server.</li>
+          <li>The model calculated from those tables every day, with alerts and Jira when something breaks.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>12</b><span>sources, each with its own pipeline, over SFTP, Box and APIs</span></div>
+      <div class="metric"><b>Daily</b><span>the liquidity model updates from the pipelines</span></div>
+      <div class="metric"><b>1</b><span>liquidity model, built end to end: the pipelines and the calculations</span></div>
+      <div class="metric"><b>Found</b><span>typing errors in the old Excel that made market value and duration wrong</span></div>
+    </div>
+    <div class="repo">
+      <p>
+        RBC's vendors, data and code stay private. The video at the top shows the same flow with example source names and
+        made-up values.
+      </p>
+      <span class="private mono muted">Private code at the client</span>
+    </div>
+  </CaseSection>
+</CaseLayout>

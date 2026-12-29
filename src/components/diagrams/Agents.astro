@@ -1,0 +1,43 @@
+---
+const agents = [
+  { y: 58, name: 'cross-checks', note: "agencies' replies", state: 'ok' },
+  { y: 136, name: 'code review', note: 'rule by rule', state: 'flag' },
+];
+const mid = (y: number) => y + 25;
+const fanOut = agents.map((a) => `M120 122 C144 122 144 ${mid(a.y)} 168 ${mid(a.y)}`);
+const fanIn = agents.map((a) => `M384 ${mid(a.y)} C404 ${mid(a.y)} 404 122 424 122`);
+---
+<svg class="diagram" viewBox="0 36 560 228" role="img" aria-label="Two agents each check one step of a scholarship assignment: the replies from other public agencies, and the selection code rule by rule. Their alerts go to a person, who decides.">
+  {fanOut.map((d) => <path class="d-line" d={d} />)}
+  {fanIn.map((d) => <path class="d-line" d={d} />)}
+
+  <rect class="d-box" x="16" y="78" width="104" height="88" rx="6" />
+  <text class="d-label" x="30" y="102">the call</text>
+  {[64, 48, 56].map((w, i) => <rect class="d-row" x="30" y={118 + i * 14} width={w} height="6" rx="3" />)}
+
+  {agents.map((a) => (
+    <g>
+      <rect class={a.state === 'next' ? 'd-band' : 'd-box'} x="168" y={a.y} width="216" height="50" rx="6" />
+      <circle class={a.state === 'ok' ? 'd-ok' : a.state === 'flag' ? 'd-flag' : 'd-band'} cx="190" cy={mid(a.y)} r="8" />
+      <text class="d-label" x="208" y={a.y + 21}>{a.name}</text>
+      <text class={a.state === 'flag' ? 'd-code d-warntext' : 'd-code'} x="208" y={a.y + 38}>{a.state === 'flag' ? 'observation + effect' : a.note}</text>
+    </g>
+  ))}
+
+  <rect class="d-box d-accentbox" x="424" y="70" width="120" height="104" rx="6" />
+  <circle class="d-person" cx="484" cy="104" r="14" />
+  <path class="d-person" d="M456 150 C 456 128, 512 128, 512 150 Z" />
+  <text class="d-label" x="484" y="166" text-anchor="middle">person decides</text>
+
+  <text class="d-cap" x="16" y="252">Scripts count, the model explains, a person closes every alert.</text>
+
+  <circle class="d-dot" r="4">
+    <animateMotion dur="3.2s" repeatCount="indefinite" begin="-0.4s" path={fanOut[1]} />
+  </circle>
+  <circle class="d-dot" r="4">
+    <animateMotion dur="3.2s" repeatCount="indefinite" begin="-1.6s" path={fanIn[0]} />
+  </circle>
+  <circle class="d-dot d-dot-warn" r="4">
+    <animateMotion dur="3.2s" repeatCount="indefinite" begin="-2.6s" path={fanIn[1]} />
+  </circle>
+</svg>

@@ -1,0 +1,192 @@
+---
+import CaseLayout from '../../layouts/CaseLayout.astro';
+import CaseSection from '../../components/CaseSection.astro';
+import AgentsCycle from '../../components/diagrams/AgentsCycle.astro';
+import { projects, profile } from '../../data/site';
+
+const demoRepo = 'https://github.com/juancamil-o/agent-checks-demo';
+const sections = [
+  { id: 'problem', label: 'The problem' },
+  { id: 'how', label: 'How it works' },
+  { id: 'agents', label: 'What each agent does' },
+  { id: 'decisions', label: 'Three decisions' },
+  { id: 'quality', label: 'Data quality' },
+  { id: 'result', label: 'Before and after' },
+  { id: 'demo-repo', label: 'The open demo' },
+];
+const demo = projects.find((p) => p.id === 'agents')!.video!.demo!;
+---
+<CaseLayout
+  title={`Multi-agent checks case study · ${profile.name}`}
+  description="Two AI agents check every agency reply and the selection code before scholarships are assigned. Scripts count, the model explains, a person decides."
+  eyebrow="Agencia Atenea · pilot, still in use"
+  heading="Every agency reply and the selection code, checked before scholarships are assigned"
+  summary="Before, the data other agencies sent back went almost straight into the selection code. Now one agent checks each reply and another reads the selection code rule by rule. Scripts do the counting, the model explains what it found, and a person closes every alert."
+  facts={[
+    { label: 'Role', value: "Designed and built it, as the agency's data and AI engineer" },
+    { label: 'Where', value: "Agencia Atenea, Bogotá's agency for higher education, science and technology" },
+    { label: 'Stack', value: 'Claude Code skills and subagents · Python · pandas · YAML' },
+    { label: 'Result', value: "9 agency replies checked before the selection code ran; the code's ranking, draw and assignment reproduced exactly" },
+  ]}
+  links={[{ label: 'Open demo code (made-up data)', url: demoRepo }]}
+  privateCode="Private code at the agency"
+  demo={demo}
+  sections={sections}
+  next={{ label: 'Golden record', url: '/work/golden-record/' }}
+>
+  <CaseSection id="problem" n={1} title="The problem">
+    <p>
+      To assign scholarships, the agency asks other public agencies to match its applicants against their records: residence, test
+      scores, social benefits, migration status. Each agency answers in its own way. Excel files come with two-row headers, missing
+      columns, empty fields and other ID types. Then R code decides who qualifies, scores and ranks them, and assigns the seats. A
+      mistake at either step can leave out someone who qualified, or let in someone who did not.
+    </p>
+    <div class="callout">
+      <p><strong>Before:</strong> the replies went almost straight into the selection code. Problems surfaced later, if they surfaced at all.</p>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="how" n={2} title="How it works">
+    <p>
+      The assignment cycle has seven stages, from the application round's rules to the final report. Two of them have an agent, and a person
+      signs off on each: one checks the replies other agencies send back, the other reviews the selection code.
+    </p>
+    <div class="figure"><AgentsCycle /></div>
+    <h3>Every agent is built from the same parts</h3>
+    <ul class="ticks">
+      <li>A <strong>Claude Code skill</strong> that runs the control: its steps, what it may run and what it must never touch.</li>
+      <li><strong>Python scripts with pandas</strong> that do every calculation.</li>
+      <li>A <strong>YAML file</strong>: the agencies' settings, or the round's rules catalog with one ID per rule.</li>
+      <li>For the code review, a <strong>subagent</strong> with its own instructions and tools, which reads the code rule by rule.</li>
+      <li>A <strong>decision sheet</strong> that only a person fills in.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection id="agents" n={3} title="What each agent does">
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th></th><th>Agency replies</th><th>Code review</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Starts when</th>
+            <td>An agency's reply arrives</td>
+            <td>The selection team delivers a version of the code</td>
+          </tr>
+          <tr>
+            <th scope="row">Gets</th>
+            <td>The reply as it arrived, its hash, the agency's letter and the file we sent</td>
+            <td>The R code with its inputs and outputs, the round's rules and the rules catalog</td>
+          </tr>
+          <tr>
+            <th scope="row">The scripts compute</th>
+            <td>The file's hash, the records returned, IDs in both directions (every ID returned was sent, every ID sent came back), requested fields that never arrived, empty columns, duplicates, a different ID type or birth date, filler values</td>
+            <td>An inventory of every input with its hash and the code's version. Tests on the outputs that count people. A Python replica of the ranking, the draw and the assignment. A simulation of what each correction would change</td>
+          </tr>
+          <tr>
+            <th scope="row">The model interprets</th>
+            <td>It reads the results, never the data, plus the agency's letter. It writes a note of 3 to 6 bullets: what is normal for this agency, what needs a decision and what it suggests</td>
+            <td>The subagent reads the code rule by rule, and the other way round: what the code does that no rule asks for. It leaves a matrix, observations with their measured effect, and questions about the rules</td>
+          </tr>
+          <tr>
+            <th scope="row">Leaves</th>
+            <td>One folder per reply: report, decision sheet, note and results. The person-level detail never leaves the case file. Plus an email draft with its attachments</td>
+            <td>A matrix, an observations sheet with empty decision columns, questions and an email. At the end, a report with what the team confirmed and what it set aside, and why</td>
+          </tr>
+          <tr>
+            <th scope="row">The person decides</th>
+            <td>Whoever runs the cross-checks decides each alert in the sheet. The script never overwrites a decision</td>
+            <td>The team decides which observations are findings. The script joins their answers and marks Conflict when two people disagree</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Each result has a level: Alert (asks for a decision), Review, Pending, Info or OK. Every Alert and Review keeps the same ID from one run to the next.</p>
+  </CaseSection>
+
+  <CaseSection id="decisions" n={4} title="Three decisions">
+    <div class="decisions">
+      <article class="decision">
+        <h3>Scripts count, the model explains</h3>
+        <p class="options mono muted">Options: give the data to the model · do everything with scripts · split the work</p>
+        <p>
+          I split it. Data about people never reaches the model, and every number can be recomputed. The model does what a script
+          cannot: notice that an agency's letter promises columns the spreadsheet does not have, or explain in plain words what a line of
+          R does.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>Observations with a measured effect, not grades</h3>
+        <p class="options mono muted">Options: grade each finding (critical, minor) · describe it and count how many people it changes</p>
+        <p>
+          The first version graded what it found. The second one describes and counts. The effect comes from a count: changes who gets a
+          seat, changes who qualifies, no effect on the list, reproducibility, missing information or clarity. The team decides what is a
+          finding. A grade is an opinion; how many people a line of code changes is not.
+        </p>
+      </article>
+      <article class="decision">
+        <h3>One folder per reply, with IDs that never change</h3>
+        <p class="options mono muted">Options: one report that keeps growing · one folder per reply</p>
+        <p>
+          Each email carries only its own case, and decisions survive every run. Every change to the script is tested by running all past
+          replies again: the same findings must come out with the same IDs.
+        </p>
+      </article>
+    </div>
+  </CaseSection>
+
+  <CaseSection id="quality" n={5} title="Data quality: what breaks and how it's caught">
+    <ul class="ticks">
+      <li><strong>The hash did not match, but the data did.</strong> Files kept failing their hash check. The agent compared 17,266 cells across two copies of the same reply, and every value was the same. The cause: Excel Online rewrites the file's zip packaging when it saves to SharePoint. The fix was to send files inside a zip with its own hash, plus a proposal to fingerprint the values instead of the bytes.</li>
+      <li><strong>10 of the 27 requested fields came back.</strong> The alert went out before that file reached the selection code.</li>
+      <li><strong>Two columns came back empty in all 1,490 rows,</strong> although we had sent them filled. The agency's template expected other column names. The same pattern came back in a later call, and the agent flagged it on its own.</li>
+      <li><strong>Two sources of the same fact disagreed.</strong> The agent left it as a question for the lead: which source wins?</li>
+      <li><strong>It checks our own files too:</strong> an ID with two characters changed in a file we sent, and dates with the day and month swapped.</li>
+      <li><strong>Every format:</strong> two-row headers, <code>.xlsb</code>, <code>.rar</code>, encrypted zips, and file names that macOS writes in a different Unicode form.</li>
+    </ul>
+  </CaseSection>
+
+  <CaseSection id="result" n={6} title="Before and after">
+    <div class="ba">
+      <div>
+        <h3>Before</h3>
+        <ul>
+          <li>Replies went almost straight into the selection code.</li>
+          <li>Problems surfaced later, if at all.</li>
+        </ul>
+      </div>
+      <div class="after">
+        <h3>After</h3>
+        <ul>
+          <li>9 agency replies checked before they reached the code: 8 from the pilot and 1 from another round.</li>
+          <li>The code review is measurable, and its replica reproduces the ranking, the draw and the assignment exactly.</li>
+          <li>The agent is still in use after the pilot.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>9</b><span>agency replies checked before the selection code ran</span></div>
+      <div class="metric"><b>1,490</b><span>applicants in the pilot behind those replies</span></div>
+      <div class="metric"><b>55</b><span>tests on the selection code's outputs, across 28 rules</span></div>
+      <div class="metric"><b>4</b><span>points the subagent found when it read the code again on its own, which its first reading had missed</span></div>
+    </div>
+    <p class="note">Running it again gives the same findings with the same IDs.</p>
+  </CaseSection>
+
+  <CaseSection id="demo-repo" n={7} title="The open demo">
+    <p>
+      The agency's code is private, so the demo rebuilds the same way of working from scratch, on 100% made-up data: a made-up city,
+      400 applicants with no names, four agencies, and R selection code written by "another team".
+    </p>
+    <ul class="ticks">
+      <li><span class="tag-demo">demo</span>The cross-checks script finds all 8 problems planted in three replies, and raises nothing on the fourth, clean reply.</li>
+      <li><span class="tag-demo">demo</span>The code reviewer, run once without access to the answer key, found all 8 planted issues in the R code, with the right effect for each, plus 3 real points nobody planted. Its Python copy gives exactly the same list as the R code.</li>
+      <li><span class="tag-demo">demo</span>Claude never opens a data file: the repo's Claude Code settings block every read of the data, the person-level detail and the answer key, and the tests check that those rules are there.</li>
+    </ul>
+    <div class="repo">
+      <p>The repo has the skills, the subagent, the scripts, 31 tests and the made-up data, with steps to run it yourself.</p>
+      <a href={demoRepo} target="_blank" rel="noopener">github.com/juancamil-o/agent-checks-demo ↗</a>
+    </div>
+  </CaseSection>
+</CaseLayout>

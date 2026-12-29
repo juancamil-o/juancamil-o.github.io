@@ -1,0 +1,78 @@
+---
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { DRAFT } from '../data/site';
+import '../styles/case.css';
+
+interface Props {
+  title: string;
+  description: string;
+  eyebrow: string;
+  heading: string;
+  summary: string;
+  facts: { label: string; value: string }[];
+  links?: { label: string; url: string }[];
+  privateCode?: string;
+  demo: { src: string; poster: string; label: string; data: string };
+  sections: { id: string; label: string }[];
+  next?: { label: string; url: string };
+}
+const { title, description, eyebrow, heading, summary, facts, links = [], privateCode, demo, sections, next } = Astro.props;
+---
+<Base title={title} description={description} image={demo.poster}>
+  <div class="case">
+    {DRAFT && <p class="draft mono">Draft · <mark class="todo">highlighted</mark> text is a placeholder</p>}
+    <SiteHeader />
+    <main id="top">
+      <header class="wrap case-top">
+        <a class="back mono" href="/#work">← All work</a>
+        <p class="eyebrow mono muted">{eyebrow}</p>
+        <h1>{heading}</h1>
+        <p class="summary">{summary}</p>
+        <dl class="facts">
+          {facts.map((f) => (
+            <div>
+              <dt class="mono muted">{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="top-links">
+          {links.map((l) => (
+            <a href={l.url} target="_blank" rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>
+          ))}
+          {privateCode && <span class="private mono muted">{privateCode}</span>}
+        </p>
+        <figure class="demo">
+          <video controls playsinline preload="none" poster={demo.poster} src={demo.src} width="1920" height="1080"></video>
+          <figcaption class="mono muted">Demo · {demo.label} · {demo.data}</figcaption>
+        </figure>
+        <ul class="toc" aria-label="On this page">
+          {sections.map((s, i) => (
+            <li><a href={`#${s.id}`}><span class="mono">{String(i + 1).padStart(2, '0')}</span> {s.label}</a></li>
+          ))}
+        </ul>
+      </header>
+      <div class="wrap">
+        <slot />
+      </div>
+      <nav class="wrap next" aria-label="More work">
+        <a class="mono muted" href="/#work">← All work</a>
+        {next && <a class="to" href={next.url}>Next case: {next.label} →</a>}
+      </nav>
+    </main>
+    <SiteFooter />
+  </div>
+  <script>
+    document.querySelectorAll<HTMLTableElement>('.case table.data').forEach((t) => {
+      const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+      t.querySelectorAll('tbody tr').forEach((tr) =>
+        [...tr.children].forEach((cell, i) => {
+          if (cell.tagName === 'TD' && heads[i]) cell.setAttribute('data-label', heads[i]);
+        }),
+      );
+      t.classList.add('cards');
+    });
+  </script>
+</Base>
